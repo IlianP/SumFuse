@@ -42,7 +42,7 @@ let drills=[],review=null,paused=null,deadAt=-1,required=0
 let lesson=null,lessonTimer
 try{
  const stored=JSON.parse(localStorage.getItem('zt:drills')||'[]')
- if(Array.isArray(stored))drills=stored.filter(d=>Number.isInteger(d?.index)&&Array.isArray(d.cells)&&levels[d.index]?.length===d.cells.length&&d.cells.every(v=>Number.isInteger(v)&&v>=0&&v<=512)&&d.cells.filter(Boolean).length>1&&d.cells.reduce((x,y)=>x+y,0)===levels[d.index].reduce((x,y)=>x+y,0)&&solve(d.cells)).slice(0,30)
+ if(Array.isArray(stored))drills=stored.filter(d=>Number.isInteger(d?.index)&&Array.isArray(d.cells)&&levels[d.index]?.length===d.cells.length&&d.cells.every(v=>Number.isInteger(v)&&v>=0&&v<=levels[d.index].reduce((x,y)=>x+y,0))&&d.cells.filter(Boolean).length>1&&d.cells.reduce((x,y)=>x+y,0)===levels[d.index].reduce((x,y)=>x+y,0)&&solve(d.cells)).slice(0,30)
 }catch{}
 let feedback=1
 try{const f=localStorage.getItem('zt:feedback');if(['0','1','2'].includes(f))feedback=Number(f)}catch{}
@@ -54,6 +54,44 @@ $('feedback').onchange=()=>{
  draw()
 }
 $('alarm').onclick=()=>$('undo').onclick()
+// Progress per catalogue index: 0 open, 1 solved with a hint, 2 solved alone.
+// A stored best time always counts as solved alone.
+let progress=''
+try{progress=localStorage.getItem('zt:solved')||''}catch{}
+function solvedState(i){return read('best'+i)?2:Number(progress[i])||0}
+function markSolved(i,state){
+ if(solvedState(i)>=state)return
+ progress=progress.padEnd(levels.length,'0')
+ progress=progress.slice(0,i)+state+progress.slice(i+1)
+ try{localStorage.setItem('zt:solved',progress)}catch{}
+}
+let nerd=!!read('nerd')
+function setNerd(value){
+ nerd=value
+ $('nerd-toggle').setAttribute('aria-pressed',nerd)
+ $('nerd-toggle').setAttribute('aria-checked',nerd)
+}
+setNerd(nerd)
+$('nerd-toggle').onclick=()=>{
+ setNerd(!nerd)
+ save('nerd',nerd?1:0)
+ if(a)showNerd()
+}
+function seconds(ms){return (ms/1000).toFixed(1).replace('.',tr(',','.'))}
+// Optional figures above the board: legal moves, how many keep the puzzle
+// solvable, and the average time per action.
+function showNerd(){
+ const box=$('nerd')
+ if(!nerd||lesson!==null||review){box.textContent='';return}
+ const moves=finished?[]:legalMoves(a)
+ const safe=deadAt>=0?0:moves.filter(m=>solve(merge(a,...m),memo)).length
+ // The clock starts with the first action, so pace covers the gaps between actions.
+ const pace=historyList.length>1&&elapsed?seconds(elapsed/(historyList.length-1)):''
+ const parts=finished?[]:[tr(moves.length+' möglich',moves.length+' possible'),tr(safe+' lösbar',safe+' solvable')]
+ if(pace)parts.push(tr(pace+' s/Zug',pace+' s/move'))
+ box.textContent=parts.join(' · ')
+ box.title=tr('Mögliche Züge · davon lösbar · Zeit pro Zug','Possible moves · of which solvable · time per move')
+}
 function showDrillCount(){
  const countVisible=feedback!==0||finished||start===null
  $('practice').textContent=lesson!==null?tr('Tutorial beenden','End tutorial'):review?tr('Zurück zum Spiel','Back to game'):countVisible&&drills.length?tr('Fehlertraining · '+drills.length,'Mistake practice · '+drills.length):tr('Fehlertraining','Mistake practice')
@@ -94,11 +132,36 @@ $('practice').onclick=()=>{
   $('again').onclick=()=>modal.close()
  }else beginReview(drills[0])
 }
-function offset(i,d){return i-i%100+(i%100+100+d)%100}
+function offset(i,d){
+ const c=collectionOf(i)
+ return c.start+((i-c.start+d)%c.count+c.count)%c.count
+}
+function levelName(i){
+ const c=collectionOf(i)
+ let k=i-c.start
+ for(const [group,count] of c.groups||[]){
+  if(k<count)return ui(group)+' '+(k+1)
+  k-=count
+ }
+ return tr('Rätsel ','Puzzle ')+(k+1)
+}
+function sizeName(c){return c.groups?ui('lab'):c.size+' × '+c.size}
+function gridIcon(c){
+ if(c.groups)return '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 5h10M17 5v11L8 32a3 3 0 0 0 3 4h18a3 3 0 0 0 3-4l-9-16V5M12 26h16"/></svg>'
+ let lines=''
+ for(let k=1;k<c.size;k++){
+  const x=(3+34*k/c.size).toFixed(1)
+  lines+='M'+x+' 3V37M3 '+x+'H37'
+ }
+ return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="7"/><path class="grid-lines" d="'+lines+'"/></svg><b>'+c.size+'</b>'
+}
 function load(i){
  clearTimeout(lessonTimer)
  index=first=i
- if(!review&&lesson===null)save('index',i)
+ if(!review&&lesson===null){
+  save('index',i)
+  save('last'+collectionOf(i).id,i+1)
+ }
  start=null
  elapsed=0
  assisted=false
@@ -124,10 +187,12 @@ function renderBoard(){
  $('bestLabel').textContent=review?tr('Offen','Remaining'):tr('Bestzeit','Best time')
  $('best').textContent=review?drills.length:record?fmt(record):'–'
  $('goal').textContent=a.reduce((s,v)=>s+v)
- $('label').textContent=tr('Rätsel '+(i%100+1),'Puzzle '+(i%100+1))
- $('three').setAttribute('aria-pressed',i<100)
- $('four').setAttribute('aria-pressed',i>=100&&i<200)
- $('five').setAttribute('aria-pressed',i>=200)
+ const c=collectionOf(i)
+ $('label').textContent=levelName(i)
+ $('label').setAttribute('aria-label',levelName(i)+tr(' · alle Rätsel anzeigen',' · show all puzzles'))
+ $('size').innerHTML=gridIcon(c)
+ $('size').setAttribute('aria-label',ui('boardSize')+': '+sizeName(c))
+ $('size').title=ui('boardSize')
  board.style.setProperty('--n',Math.sqrt(a.length))
  tick()
  draw()
@@ -143,8 +208,16 @@ function dialog(title,body,win=false){
  ok.onclick=()=>{modal.close();if(win)step(1)}
  $('again').hidden=!win
  $('again').style.display=win?'flex':'none'
+ modal.opened=performance.now()
  modal.showModal()
 }
+// The tap that finishes a puzzle can be followed by a click on whatever
+// button now lies under the finger. Only clicks from a new touch count.
+let lastDown=0
+if(typeof document.addEventListener==='function')document.addEventListener('pointerdown',()=>{lastDown=performance.now()},true)
+if(typeof modal.addEventListener==='function')modal.addEventListener('click',e=>{
+ if(e.detail&&lastDown<modal.opened){e.stopPropagation();e.preventDefault()}
+},true)
 const gestures=new WeakMap()
 function draw(last=[]){
  clearPointers()
@@ -153,13 +226,19 @@ function draw(last=[]){
  $('fill').style.width=100*(lesson!==null?(lesson+(finished?1:0))/lessons.length:fraction)+'%'
  $('round').textContent=tr(steps+' / '+required+' Züge',steps+' / '+required+' moves')
  if(lesson!==null)$('round').textContent=tr('Schritt ','Step ')+(lesson+1)+' / '+lessons.length
- if(review)$('round').textContent=Math.sqrt(a.length)+' × '+Math.sqrt(a.length)+tr(' · Rätsel '+(index%100+1),' · Puzzle '+(index%100+1))
+ if(review){
+  const c=collectionOf(index)
+  $('round').textContent=(c.groups?'':sizeName(c)+' · ')+levelName(index)
+ }
  board.replaceChildren()
+ // Cells that are empty in the original puzzle are not part of the board.
+ const shape=lesson===null?levels[index]:null
+ note.dataset.explain='no'
  a.forEach((v,i)=>{
   const b=document.createElement('button')
   b.dataset.v=v
   b.dataset.i=i
-  b.className='tile'+(last.includes(i)?' pop':'')
+  b.className='tile'+(last.includes(i)?' pop':'')+(shape&&!shape[i]?' void':'')
   b.disabled=!v||finished
   b.textContent=v||''
   b.setAttribute('aria-label',(v||tr('Leer','Empty'))+tr(', Zeile ',', row ')+(1+Math.floor(i/Math.sqrt(a.length)))+tr(', Spalte ',', column ')+(1+i%Math.sqrt(a.length)))
@@ -168,6 +247,7 @@ function draw(last=[]){
  })
  $('undo').disabled=!historyList.length||finished
  $('hint').disabled=finished
+ showNerd()
  const stuck=feedback!==0&&deadAt>=0
  $('game').dataset.alert=stuck?'yes':'no'
  $('cause').textContent=''
@@ -266,6 +346,7 @@ function commit(next,moves){
   }
   tick()
   start=null
+  markSolved(first,assisted?1:2)
   const better=!assisted&&(!record||elapsed<record)
   if(better){record=elapsed;save(recordKey,elapsed);$('best').textContent=fmt(elapsed)}
   dialog(better?tr('Neue Bestzeit!','New best time!'):tr('Geschafft!','Solved!'),a[j]+tr(' in ',' in ')+fmt(elapsed)+tr(' · '+required+' Züge.',' · '+required+' moves.')+(assisted?tr(' Übungsrunde mit Tipp, ohne Bestzeit.',' Practice run with a hint, no best time.'):''),true)
@@ -387,14 +468,139 @@ $('hint').onclick=()=>{
  select(i,j)
  selected=-1
  note.textContent=tr('Tipp · ','Hint · ')+a[i]+' '+(j-i===1?tr('nach rechts →','right →'):i-j===1?tr('nach links ←','left ←'):j>i?tr('nach unten ↓','down ↓'):tr('nach oben ↑','up ↑'))
+ // Learn mode also says why this move and not another one.
+ if(feedback===2){
+  note.textContent+='\n'+explainHint(a,m,memo)
+  note.dataset.explain='yes'
+ }
 }
 $('reset').onclick=()=>load(first)
 $('again').onclick=()=>{modal.close();load(first)}
 $('prev').onclick=()=>step(-1)
 $('next').onclick=()=>step(1)
-for(const [size,id] of ['three','four','five'].entries()){
- $(id).onclick=()=>{if(Math.floor(first/100)!==size)load(size*100+first%100)}
+// Switching collections returns to the puzzle last played there, or else
+// to the first one not solved yet.
+function firstOpen(c){
+ for(let i=c.start;i<c.start+c.count;i++)if(!solvedState(i))return i
+ return -1
 }
+function openCollection(c){
+ if(collectionOf(first)===c)return
+ const last=read('last'+c.id)-1
+ load(last>=c.start&&last<c.start+c.count?last:Math.max(firstOpen(c),c.start))
+}
+const sizeMenu=$('size-menu')
+function closeSizes(){
+ sizeMenu.hidden=true
+ $('size').setAttribute('aria-expanded',false)
+}
+closeSizes()
+$('size').onclick=()=>{
+ if(!sizeMenu.hidden)return closeSizes()
+ cancelPointers()
+ const current=collectionOf(first)
+ sizeMenu.replaceChildren()
+ for(const c of collections){
+  const b=document.createElement('button')
+  b.setAttribute('role','menuitemradio')
+  b.setAttribute('aria-checked',c===current)
+  b.setAttribute('aria-label',sizeName(c))
+  b.title=sizeName(c)
+  b.innerHTML=gridIcon(c)
+  b.onclick=()=>{closeSizes();openCollection(c)}
+  sizeMenu.append(b)
+ }
+ sizeMenu.hidden=false
+ $('size').setAttribute('aria-expanded',true)
+}
+if(typeof document.addEventListener==='function'){
+ document.addEventListener('pointerdown',e=>{if(!sizeMenu.hidden&&!e.target.closest('#size-picker'))closeSizes()})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sizeMenu.hidden){closeSizes();$('size').focus()}})
+}
+// Overview of every puzzle in a collection, coloured by progress.
+const overview=$('levels')
+let shown
+function cell(i){
+ const b=document.createElement('button'),state=solvedState(i),best=read('best'+i)
+ b.textContent=i-shown.start+1-groupStart(i)
+ b.dataset.state=state
+ if(i===first)b.setAttribute('aria-current',true)
+ b.setAttribute('aria-label',levelName(i)+' · '+ui(['legendOpen','legendHint','legendSolved'][state])+(best?' · '+fmt(best):''))
+ b.title=b.getAttribute('aria-label')
+ b.onclick=()=>{overview.close();if(i!==first)load(i)}
+ return b
+}
+function groupStart(i){
+ let k=i-shown.start,offset=0
+ for(const [,count] of shown.groups||[]){
+  if(k<count)break
+  k-=count
+  offset+=count
+ }
+ return offset
+}
+function renderLevels(){
+ const tabs=$('level-tabs'),list=$('level-list')
+ tabs.replaceChildren()
+ for(const c of collections){
+  const b=document.createElement('button'),done=countSolved(c.start,c.count)
+  b.className='level-tab'
+  b.setAttribute('role','tab')
+  b.setAttribute('aria-selected',c===shown)
+  b.setAttribute('aria-label',sizeName(c)+' · '+done+' / '+c.count)
+  b.innerHTML='<span>'+gridIcon(c)+'</span><small>'+done+'/'+c.count+'</small>'
+  b.onclick=()=>{shown=c;renderLevels()}
+  tabs.append(b)
+ }
+ const done=countSolved(shown.start,shown.count)
+ let hinted=0,sum=0,timed=0
+ for(let i=shown.start;i<shown.start+shown.count;i++){
+  if(solvedState(i)===1)hinted++
+  const best=read('best'+i)
+  if(best){sum+=best;timed++}
+ }
+ $('level-summary').textContent=tr(done+' von '+shown.count+' gelöst',done+' of '+shown.count+' solved')+(hinted?tr(' · '+hinted+' mit Tipp',' · '+hinted+' with hint'):'')+(timed?tr(' · Ø Bestzeit ',' · avg. best ')+fmt(sum/timed):'')
+ list.replaceChildren()
+ if(shown.groups){
+  const intro=document.createElement('p')
+  intro.className='lab-intro'
+  intro.textContent=ui('labIntro')
+  list.append(intro)
+ }
+ let at=shown.start
+ for(const [group,count] of shown.groups||[[null,shown.count]]){
+  if(group){
+   const h=document.createElement('h3'),small=document.createElement('small'),p=document.createElement('p')
+   h.textContent=ui(group)
+   small.textContent=countSolved(at,count)+'/'+count
+   h.append(small)
+   p.textContent=ui(group+'Note')
+   list.append(h,p)
+  }
+  const grid=document.createElement('div')
+  grid.className='level-grid'
+  for(let i=at;i<at+count;i++)grid.append(cell(i))
+  list.append(grid)
+  at+=count
+ }
+ const next=firstOpen(shown),button=$('level-next')
+ button.hidden=next<0
+ button.textContent=tr('Nächstes offenes: ','Next open: ')+(next<0?'':levelName(next))
+ button.onclick=()=>{overview.close();if(next!==first)load(next)}
+}
+function countSolved(from,count){
+ let done=0
+ for(let i=from;i<from+count;i++)if(solvedState(i))done++
+ return done
+}
+$('label').onclick=()=>{
+ cancelPointers()
+ closeSizes()
+ shown=collectionOf(first)
+ renderLevels()
+ overview.showModal()
+}
+$('levels-close').onclick=()=>overview.close()
 const rules=$('rules')
 $('help').onclick=()=>{
  cancelPointers()

@@ -1,0 +1,99 @@
+const navigator={languages:['de-DE']}
+const assert=require('node:assert/strict'),fs=require('node:fs'),LEVELS=require('./levels.json')
+const nodes={},storage=new Map([['zt:tutorial','1']])
+function element(){
+ return {children:[],dataset:{},attrs:{},style:{setProperty(){}},classList:{toggle(){}},
+  setAttribute(k,v){this.attrs[k]=String(v)},getAttribute(k){return this.attrs[k]},removeAttribute(k){delete this.attrs[k]},
+  replaceChildren(...c){this.children=c},append(...c){this.children.push(...c)},querySelector:el,
+  showModal(){this.open=true},close(){this.open=false},focus(){}}
+}
+function el(id){return nodes[id]??=element()}
+const document={getElementById:el,createElement:element},window={},location={hash:''},setInterval=()=>{}
+const localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,String(v))}
+eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+fs.readFileSync('app.js','utf8')+`
+const play=()=>{while(!finished)move(...solve(a,memo))}
+const menu=()=>{el('size').onclick();return el('size-menu').children}
+const tabs=()=>el('level-tabs').children
+const cells=()=>el('level-list').children.filter(x=>x.className==='level-grid').flatMap(g=>g.children)
+assert.equal(index,0)
+assert.equal(el('label').textContent,'Rätsel 1')
+assert.match(el('size').innerHTML,/<b>3<\\/b>/)
+// Solving on your own stores a best time; with a hint the puzzle still counts as solved.
+play()
+assert.equal(solvedState(0),2)
+el('.primary').onclick()
+assert.equal(index,1)
+el('hint').onclick()
+play()
+assert.equal(solvedState(1),1)
+assert.equal(storage.get('zt:solved')[1],'1')
+el('.primary').onclick()
+// The size menu offers every collection and switches to its first open puzzle.
+const items=menu()
+assert.equal(items.length,collections.length)
+assert.equal(items[0].getAttribute('aria-checked'),'true')
+assert.equal(el('size-menu').hidden,false)
+items[3].onclick()
+assert.equal(el('size-menu').hidden,true)
+assert.equal(index,300)
+assert.equal(a.length,36)
+assert.match(el('size').innerHTML,/<b>6<\\/b>/)
+el('next').onclick()
+assert.equal(index,301)
+// Back on 3 × 3 the last puzzle played there returns, not puzzle 301 of another size.
+menu()[0].onclick()
+assert.equal(index,2)
+menu()[3].onclick()
+assert.equal(index,301)
+// The overview opens on the current collection and marks progress.
+menu()[0].onclick()
+el('label').onclick()
+assert(el('levels').open)
+assert.equal(tabs().length,collections.length)
+assert.equal(tabs()[0].getAttribute('aria-selected'),'true')
+assert.match(tabs()[0].innerHTML,/2\\/100/)
+assert.equal(cells().length,100)
+assert.equal(cells()[0].dataset.state,2)
+assert.equal(cells()[1].dataset.state,1)
+assert.equal(cells()[2].getAttribute('aria-current'),'true')
+assert.match(el('level-summary').textContent,/2 von 100 gelöst · 1 mit Tipp · Ø Bestzeit/)
+assert.equal(el('level-next').textContent,'Nächstes offenes: Rätsel 3')
+// Lab tab: four named groups of 20, numbered within each group.
+tabs()[4].onclick()
+assert.equal(cells().length,80)
+assert.equal(cells()[20].textContent,1)
+assert.deepEqual(el('level-list').children.filter(x=>x.tagName===undefined&&x.textContent&&x.children.length).map(h=>h.textContent),['Formen','Lücken','Kaskaden','Fallen'])
+cells()[22].onclick()
+assert(!el('levels').open)
+assert.equal(index,422)
+assert.equal(el('label').textContent,'Lücken 3')
+// Gaps of the original puzzle are hidden, emptied cells are not.
+assert(board.children.some(b=>b.className.includes('void')))
+assert.equal(board.children.filter(b=>b.className.includes('void')).length,levels[422].filter(v=>!v).length)
+el('prev').onclick();el('prev').onclick();el('prev').onclick()
+assert.equal(el('label').textContent,'Formen 20')
+load(collections[4].start+79)
+el('next').onclick()
+assert.equal(index,collections[4].start)
+// Nerd mode lists possible and solvable moves.
+assert.equal(el('nerd').textContent,'')
+el('nerd-toggle').onclick()
+assert.equal(read('nerd'),1)
+const moves=legalMoves(a).length,safe=legalMoves(a).filter(m=>solve(merge(a,...m),memo)).length
+assert.equal(el('nerd').textContent,moves+' möglich · '+safe+' lösbar')
+el('nerd-toggle').onclick()
+assert.equal(el('nerd').textContent,'')
+// Learn-mode hints explain the move; warning mode keeps them short.
+load(0)
+el('hint').onclick()
+assert.equal(note.textContent,'Tipp · 2 nach links ←')
+el('feedback').value='2';el('feedback').onchange()
+el('hint').onclick()
+assert.match(note.textContent,/^Tipp · 2 nach links ←\\nMit der anderen 2/)
+assert.equal(note.dataset.explain,'yes')
+// Practice positions from big boards survive a reload.
+drills=[{index:300,cells:levels[300].slice()}]
+updateDrills()
+assert.equal(JSON.parse(storage.get('zt:drills'))[0].index,300)
+console.log('Collections, progress, overview and nerd mode OK')
+`)

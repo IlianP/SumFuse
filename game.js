@@ -1,7 +1,26 @@
 const levels=LEVELS
+// Collections in catalogue order. Best times are stored per catalogue index,
+// so new collections are only ever appended.
+const collections=[
+ {id:'3',size:3,count:100},
+ {id:'4',size:4,count:100},
+ {id:'5',size:5,count:100},
+ {id:'6',size:6,count:100},
+ {id:'lab',count:80,groups:[['shapes',20],['gaps',20],['cascade',20],['traps',20]]}
+]
+{
+ let start=0
+ for(const c of collections){c.start=start;start+=c.count}
+}
+function collectionOf(i){return collections.find(c=>i>=c.start&&i<c.start+c.count)||collections[0]}
 function pair(a,i,j){
  const n=Math.sqrt(a.length)
  return !!a[i]&&a[i]===a[j]&&Math.abs(i%n-j%n)+Math.abs(Math.floor(i/n)-Math.floor(j/n))===1
+}
+function legalMoves(a){
+ const adj=neighbors[a.length],moves=[]
+ for(let i=0;i<a.length;i++)if(a[i])for(const j of adj[i])if(a[j]===a[i])moves.push([i,j])
+ return moves
 }
 function merge(a,i,j){
  const b=a.slice()
@@ -10,7 +29,7 @@ function merge(a,i,j){
  return b
 }
 const neighbors={}
-for(const n of [3,4,5]){
+for(const n of [3,4,5,6,7]){
  const cells=Array.from({length:n*n},(_,i)=>i)
  neighbors[n*n]=cells.map(i=>cells.filter(j=>Math.abs(i%n-j%n)+Math.abs(Math.floor(i/n)-Math.floor(j/n))===1))
 }
@@ -30,9 +49,10 @@ function solve(a,memo=new Map()){
   if(d<degree){degree=d;i=k}
  }
  // No later merge can reconnect disconnected regions.
- let seen=1<<i,queue=[i]
+ const seen=new Uint8Array(a.length),queue=[i]
+ seen[i]=1
  for(let k=0;k<queue.length;k++)for(const j of adj[queue[k]]){
-  if(a[j]&&!(seen&(1<<j))){seen|=1<<j;queue.push(j)}
+  if(a[j]&&!seen[j]){seen[j]=1;queue.push(j)}
  }
  if(queue.length!==count)return false
  for(const j of adj[i])if(a[j]===min){
@@ -104,10 +124,11 @@ function diagnose(before,after,memo){
  const value=after[to]
  const limit=ceiling(after)
  const reason=tr('Du kannst nicht alle Zahlen auf mindestens '+(limit*2)+' bringen. ','You cannot merge every number up to at least '+(limit*2)+'. ')
- if(reverse)return result('direction',[to],tr('Falsche Richtung','Wrong direction'),reason+tr('Ziehe die beiden '+before[from]+'er andersherum zusammen. Dann steht die '+value+' am richtigen Ende.','Merge the two '+before[from]+' tiles in the opposite direction. The '+value+' will then be at the correct end.'))
+ const deep=(...args)=>({...result(...args),limit})
+ if(reverse)return deep('direction',[to],tr('Falsche Richtung','Wrong direction'),reason+tr('Ziehe die beiden '+before[from]+'er andersherum zusammen. Dann steht die '+value+' am richtigen Ende.','Merge the two '+before[from]+' tiles in the opposite direction. The '+value+' will then be at the correct end.'))
  const valid=neighbors[before.length][from].filter(j=>pair(before,from,j)&&solve(merge(before,from,j),memo))
- if(valid.length)return result('neighbor',[to,...valid],tr('Falscher Nachbar','Wrong neighbor'),reason+tr('Verbinde die '+before[from]+' am Pfeil mit einem anderen markierten Nachbarn.','Merge the '+before[from]+' at the arrow with another highlighted neighbor.'))
- return result('order',[to],tr('Andere Paarung nötig','Different pair needed'),reason+tr('Dieses Paar scheitert in beiden Richtungen. Beginne mit einem anderen Paar.','This pair fails in either direction. Start with a different pair.'))
+ if(valid.length)return deep('neighbor',[to,...valid],tr('Falscher Nachbar','Wrong neighbor'),reason+tr('Verbinde die '+before[from]+' am Pfeil mit einem anderen markierten Nachbarn.','Merge the '+before[from]+' at the arrow with another highlighted neighbor.'))
+ return deep('order',[to],tr('Andere Paarung nötig','Different pair needed'),reason+tr('Dieses Paar scheitert in beiden Richtungen. Beginne mit einem anderen Paar.','This pair fails in either direction. Start with a different pair.'))
 }
 
 // Highest achievable minimum. Reordering disjoint merges lets us process
@@ -115,10 +136,16 @@ function diagnose(before,after,memo){
 function ceiling(cells,cache=new Map()){
  const key=cells.join(',')
  if(cache.has(key))return cache.get(key)
- const min=Math.min(...cells.filter(Boolean))
- const i=cells.indexOf(min)
+ const min=Math.min(...cells.filter(Boolean)),adj=neighbors[cells.length]
+ // A smallest tile without an equal neighbor caps the minimum for good.
+ let i=-1,degree=5
+ for(let k=0;k<cells.length;k++)if(cells[k]===min){
+  let d=0
+  for(const j of adj[k])if(cells[j]===min)d++
+  if(d<degree){degree=d;i=k}
+ }
  let top=min
- for(const j of neighbors[cells.length][i])if(cells[j]===min){
+ if(degree)for(const j of adj[i])if(cells[j]===min){
   top=Math.max(top,ceiling(merge(cells,i,j),cache),ceiling(merge(cells,j,i),cache))
  }
  cache.set(key,top)
@@ -158,4 +185,35 @@ function explainDouble(before,after,actions,memo){
   return {marked:safeA===safeB?marked:[marked[safeA?1:0]],text,title:tr('Doppelzug prüfen','Check double move')}
  }
  return {...cause,reverse:false}
+}
+
+// Learn-mode reasons for a hint: why this partner, why this direction and
+// how many of the current moves would block the puzzle.
+function explainHint(a,[i,j],memo){
+ const v=a[i],adj=neighbors[a.length],parts=[]
+ const moves=legalMoves(a),blocked=moves.filter(m=>!solve(merge(a,...m),memo)).length
+ const partners=k=>adj[k].filter(x=>a[x]===v)
+ if(partners(i).length===1&&partners(j).length===1)parts.push(tr('Diese beiden '+v+'er haben nur einander.','These two '+v+'s only have each other.'))
+ else if(partners(i).length===1)parts.push(tr('Die '+v+' hat nur diesen einen Partner.','This '+v+' has no other partner.'))
+ else{
+  const other=partners(i).find(k=>k!==j&&!solve(merge(a,i,k),memo)&&!solve(merge(a,k,i),memo))
+  if(other!==undefined)parts.push(tr('Mit der anderen '+v+': ','With the other '+v+': ')+consequence(a,merge(a,i,other),memo))
+  else if(v===Math.min(...a.filter(Boolean)))parts.push(tr('Kleinste Zahlen zuerst: '+v+'er wachsen nur miteinander.','Smallest first: '+v+'s only grow with each other.'))
+ }
+ const back=merge(a,j,i)
+ parts.push(solve(back,memo)?tr('Die Richtung ist hier egal.','Either direction works here.'):tr('Andersherum: ','Reversed: ')+consequence(a,back,memo))
+ if(blocked)parts.push(tr(blocked+' von '+moves.length+' möglichen Zügen wären Sackgassen.',blocked+' of '+moves.length+' possible moves would be dead ends.'))
+ return parts.join(' ')
+}
+function consequence(before,after,memo){
+ const d=diagnose(before,after,memo),v=after[d.marked[0]]
+ switch(d.kind){
+  case 'split':return tr('Die Lücke würde das Brett teilen.','the gap would split the board.')
+  case 'alone':return tr('Eine '+v+' bliebe ohne Partner.','a '+v+' would be left without a partner.')
+  case 'diagonal':return tr('Zwei '+v+'er stünden nur diagonal.','two '+v+'s would only touch diagonally.')
+  case 'odd':return tr('Eine '+v+' bliebe übrig.','one '+v+' would be left over.')
+  case 'sum':return tr('Eine Gruppe kleiner Zahlen ginge nicht mehr auf.','a group of small numbers could no longer add up.')
+  case 'pair':return tr('Die '+v+'er ließen sich nicht mehr paaren.','the '+v+'s could no longer pair up.')
+ }
+ return tr('Das rächt sich später – nicht alles käme mehr über '+d.limit+' hinaus.','it backfires later – not everything could grow past '+d.limit+'.')
 }

@@ -17,17 +17,19 @@ Verschmelze zwei gleiche, waagerecht oder senkrecht benachbarte Zahlen. Die Zahl
 
 ## Funktionen
 
-- 300 eigenständig generierte Rätsel, je 100 mit 3 × 3, 4 × 4 und 5 × 5 Kacheln.
+- 480 generierte Rätsel: je 100 mit 3 × 3, 4 × 4, 5 × 5 und 6 × 6 Kacheln, dazu 80 experimentelle Labor-Rätsel in vier Arten (Formen, Lücken, Kaskaden, Fallen).
 - Einzelne Rätsel auf Zeit mit Bestzeit pro Rätsel – spiele so viele, wie du magst.
+- Kompakter Knopf für die Brettgröße und eine Rätselübersicht (Rätselnummer antippen), die zeigt, welche Rätsel du allein oder mit Tipp gelöst hast. Jede Größe merkt sich das zuletzt gespielte Rätsel.
 - Kurzes interaktives Tutorial beim ersten Start (überspringbar, jederzeit über ? wiederholbar) und eine kompakte, bebilderte Regelübersicht.
 - Optionale sofortige Sackgassenwarnungen und visualisierte Erklärungen der Fehlerursache.
 - Fehlertraining mit bis zu 30 lösbaren Stellungen unmittelbar vor einer Sackgasse.
-- Rückgängig, Neustart und Tipps. Mit Tipp zählt die Runde nicht für die Bestzeit.
+- Rückgängig, Neustart und Tipps. Mit Tipp zählt die Runde nicht für die Bestzeit. Im Lernmodus erklärt der Tipp auch, warum dieser Zug und kein anderer.
+- Optionaler Nerd-Modus: mögliche Züge, wie viele davon lösbar bleiben, und dein Tempo pro Zug.
 - Deutsch und Englisch, automatisch nach Browsersprache oder manuell über die Einstellungen.
 - Haptisches Feedback auf unterstützten Touchgeräten.
 - Responsive Darstellung auf Smartphone und Desktop.
 
-Einstellungen, Übungsstellungen und Bestzeiten bleiben lokal im Browser gespeichert, getrennt nach Webadresse. Ein Konto ist nicht erforderlich.
+Einstellungen, Fortschritt, Übungsstellungen und Bestzeiten bleiben lokal im Browser gespeichert, getrennt nach Webadresse. Ein Konto ist nicht erforderlich.
 
 ## Lokal starten
 
@@ -45,7 +47,7 @@ python3 build.py
 - `game.js`: Spiellogik, Solver und Fehlererklärungen
 - `app.js`: Bedienung, Zeitmessung und lokaler Speicher
 - `i18n.js`: Übersetzungen
-- `levels.json`: Rätselkatalog, erzeugt mit `generate.py`
+- `levels.json`: Rätselkatalog. `generate.py` erzeugt die 300 klassischen Rätsel, `generate.cjs` hängt 6 × 6 und die Labor-Sets an (`node generate.cjs --stats` zeigt Schwierigkeitskennzahlen je Set)
 - `build.py`: erzeugt `SumFuse.html` und `worker.mjs` einschließlich Favicon
 
 Nach Änderungen an den Quellen neu bauen und testen:
@@ -59,10 +61,11 @@ node feedback.cjs
 node multitouch.cjs
 node haptics.cjs
 node i18n.cjs
+node progress.cjs
 node --check worker.mjs
 ```
 
-Optional kann mit Python Playwright und installiertem Chromium `python3 check.py` zur Oberflächenprüfung ausgeführt werden. Die Reihenfolge der Rätsel sollte stabil bleiben, damit vorhandene Bestzeiten weiterhin zum richtigen Rätsel gehören.
+Optional kann mit Python Playwright und installiertem Chromium `python3 check.py` zur Oberflächenprüfung ausgeführt werden. Die Reihenfolge der Rätsel sollte stabil bleiben, damit vorhandene Bestzeiten weiterhin zum richtigen Rätsel gehören: Neue Sammlungen werden nur angehängt.
 
 ## Hosting
 

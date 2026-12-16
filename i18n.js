@@ -62,7 +62,24 @@ const strings={
  toolHint:['💡 Tipp: ohne Bestzeit','💡 Hint: no best time'],
  toolTimer:['⏱ Uhr startet mit dem ersten Zug','⏱ Timer starts on your first move'],
  toolTwo:['✌ Zwei Finger: zwei Paare zugleich','✌ Two fingers: two pairs at once'],
- toolPractice:['↺ Fehlertraining: Sackgassen üben','↺ Mistake practice: replay dead ends']
+ toolPractice:['↺ Fehlertraining: Sackgassen üben','↺ Mistake practice: replay dead ends'],
+ nerd:['Nerd-Modus','Nerd mode'],
+ nerdDescription:['Zeigt über dem Brett, wie viele Züge möglich und wie viele davon lösbar sind, dazu dein Tempo.','Shows above the board how many moves are possible, how many of them stay solvable, and your pace.'],
+ puzzles:['Rätsel','Puzzles'],
+ boardSize:['Brettgröße','Board size'],
+ legendSolved:['gelöst','solved'],
+ legendHint:['mit Tipp','with hint'],
+ legendOpen:['offen','open'],
+ lab:['Labor','Lab'],
+ labIntro:['Experimentelle Rätselarten zum Ausprobieren.','Experimental puzzle types to try out.'],
+ shapes:['Formen','Shapes'],
+ shapesNote:['Ringe, Kreuze und andere Formen mit Aussparungen.','Rings, crosses and other shapes with cut-outs.'],
+ gaps:['Lücken','Gaps'],
+ gapsNote:['Zufällige feste Lücken im Brett.','Random fixed gaps in the board.'],
+ cascade:['Kaskaden','Cascades'],
+ cascadeNote:['Lange Verdopplungsketten mit Werten bis 1024.','Long doubling chains with values up to 1024.'],
+ traps:['Fallen','Traps'],
+ trapsNote:['Klassisches 5 × 5, ausgewählt nach versteckten Fallen.','Classic 5 × 5, picked for hidden traps.']
 }
 function ui(key){return tr(...strings[key])}
 function translateStatic(){

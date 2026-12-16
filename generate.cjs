@@ -1,0 +1,175 @@
+// Generates the catalogue after the 300 classic puzzles from generate.py:
+// 100 puzzles on 6 × 6 and the experimental lab sets. Usage:
+//   node generate.cjs          rewrite levels.json (classic part is kept)
+//   node generate.cjs --stats  print difficulty figures per collection
+// Puzzles are built backwards from a single tile, so every one is solvable.
+const fs=require('node:fs')
+const navigator={languages:['de']},LEVELS=JSON.parse(fs.readFileSync(__dirname+'/levels.json','utf8'))
+// The engine's functions (solve, merge, components, canPair, legalMoves) are
+// declared in this scope by eval; its constants are handed over explicitly.
+eval(fs.readFileSync(__dirname+'/i18n.js','utf8')+'\n'+fs.readFileSync(__dirname+'/game.js','utf8')+'\nglobalThis.engine={neighbors,collections}')
+const {neighbors,collections}=engine
+
+function random(seed){
+ return ()=>{
+  seed=seed+0x6D2B79F5|0
+  let t=Math.imul(seed^seed>>>15,1|seed)
+  t=t+Math.imul(t^t>>>7,61|t)^t
+  return ((t^t>>>14)>>>0)/4294967296
+ }
+}
+function pick(rand,weights){
+ let r=rand()*weights.reduce((s,w)=>s+w,0),k=0
+ while(k<weights.length-1&&r>=weights[k])r-=weights[k++]
+ return k
+}
+const shape=rows=>rows.join('').split('').map(c=>c==='#'?1:0)
+const full=n=>new Array(n*n).fill(1)
+// Rings are two cells wide: on a one-cell ring the solution is a forced cascade.
+const shapes=[
+ ['.####.','######','##..##','##..##','######','.####.'],
+ ['######','######','##....','##....','######','######'],
+ ['######','######','##..##','##..##','######','######'],
+ ['..##..','..##..','######','######','..##..','..##..'],
+ ['##..##','##..##','######','######','##..##','##..##'],
+ ['######','.####.','..##..','..##..','.####.','######'],
+ ['#####','#####','##.##','#####','#####'],
+ ['..#..','.###.','#####','.###.','..#..'],
+ ['######','#....#','######','######','#....#','######'],
+ ['###...','###...','######','######','...###','...###']
+].map(shape)
+
+// Split one tile into two halves on an empty neighbor until the mask is full.
+// exponent>0 prefers splitting large tiles (balanced), <0 small ones (cascades).
+function carve(mask,total,rand,exponent){
+ const N=mask.length,adj=neighbors[N],cells=mask.flatMap((m,i)=>m?[i]:[])
+ for(let attempt=0;attempt<200;attempt++){
+  const a=new Array(N).fill(0)
+  a[cells[Math.floor(rand()*cells.length)]]=total
+  for(let s=1;s<cells.length;s++){
+   const options=[]
+   for(let i=0;i<N;i++)if(a[i]>1)for(const j of adj[i])if(mask[j]&&!a[j])options.push([i,j])
+   if(!options.length)break
+   const e=exponent()
+   const [i,j]=options[pick(rand,options.map(([i])=>a[i]**e))]
+   a[i]=a[j]=a[i]/2
+  }
+  if(cells.every(i=>a[i]))return a
+ }
+ return null
+}
+function connectedMask(mask){
+ const adj=neighbors[mask.length],start=mask.indexOf(1),seen=new Set([start])
+ for(const k of seen)for(const j of adj[k])if(mask[j]&&!seen.has(j))seen.add(j)
+ return seen.size===mask.filter(Boolean).length
+}
+function holes(n,share,rand){
+ for(;;){
+  const mask=full(n),order=mask.map((_,i)=>i).sort(()=>rand()-.5)
+  let left=Math.round(n*n*share)
+  for(const i of order){
+   if(!left)break
+   mask[i]=0
+   if(connectedMask(mask))left--
+   else mask[i]=1
+  }
+  if(!left)return mask
+ }
+}
+const totalFor=cells=>2**Math.round(Math.log2(cells*14))
+
+// A dead end is obvious when the board shows it right away: a gap splits
+// the tiles, a number has no possible partner or a group cannot pair up.
+function obvious(cells){
+ const goal=cells.reduce((s,v)=>s+v,0)
+ if(components(cells,goal).length>1)return true
+ for(let v=1;v<goal;v*=2)for(const group of components(cells,v)){
+  const sum=group.reduce((s,i)=>s+cells[i],0)
+  if(group.length===1||sum%(2*v))return true
+  if(group.every(i=>cells[i]===v)&&!canPair(group,cells.length))return true
+ }
+ return false
+}
+// Plays smallest numbers first and avoids every obvious dead end, otherwise
+// at random. Returns its chance to finish (importance sampling) and the share
+// of steps that hide a non-obvious trap among those moves.
+function difficulty(level,runs=24,seed=1){
+ const rand=random(seed),memo=new Map()
+ let chance=0,steps=0,deep=0
+ for(let r=0;r<runs;r++){
+  let a=level.slice(),log=0
+  while(a.filter(Boolean).length>1){
+   const moves=legalMoves(a),v=Math.min(...moves.map(([i])=>a[i]))
+   const natural=moves.filter(([i,j])=>a[i]===v&&!obvious(merge(a,i,j)))
+   const safe=natural.filter(m=>solve(merge(a,...m),memo))
+   steps++
+   if(safe.length<natural.length)deep++
+   log+=Math.log(safe.length/natural.length)
+   a=merge(a,...safe[Math.floor(rand()*safe.length)])
+  }
+  chance+=Math.exp(log)
+ }
+ return {chance:chance/runs,deep:deep/steps}
+}
+// Draws candidates and keeps the one the careful autopilot finds hardest.
+function hardest(make,count,rand,seen){
+ let best=null
+ for(let k=0;k<count;k++){
+  const a=make()
+  if(!a||seen.has(a.join()))continue
+  const d=difficulty(a,16,Math.floor(rand()*1e9))
+  const score=d.chance-d.deep/4
+  if(!best||score<best.score)best={a,score}
+ }
+ seen.add(best.a.join())
+ return best.a
+}
+
+function build(){
+ const classic=LEVELS.slice(0,300),seen=new Set(classic.map(a=>a.join()))
+ const out=classic.slice(),rand=random(2026)
+ const balanced=()=>.1+.9*rand()
+ const distinct=(a,k)=>a&&new Set(a.filter(Boolean)).size>=k?a:null
+ // 6 × 6: the classic recipe, one size up.
+ for(let k=0;k<100;k++){
+  for(;;){
+   const a=distinct(carve(full(6),1024,rand,balanced),5)
+   if(a&&!seen.has(a.join())){seen.add(a.join());out.push(a);break}
+  }
+ }
+ const lab=collections.find(c=>c.id==='lab')
+ const recipes={
+  shapes:k=>()=>{const mask=shapes[k%shapes.length];return distinct(carve(mask,totalFor(mask.filter(Boolean).length),rand,balanced),4)},
+  gaps:k=>()=>{const n=k%2?6:5,mask=holes(n,.2+.12*rand(),rand);return distinct(carve(mask,totalFor(mask.filter(Boolean).length),rand,balanced),4)},
+  cascade:k=>()=>{const n=k%2?5:4;return distinct(carve(full(n),n===4?1024:2048,rand,()=>-1+.8*rand()),6)},
+  traps:()=>()=>distinct(carve(full(5),512,rand,balanced),4)
+ }
+ for(const [name,count] of lab.groups){
+  for(let k=0;k<count;k++){
+   out.push(hardest(recipes[name](k),name==='traps'?24:10,rand,seen))
+   process.stderr.write('.')
+  }
+  process.stderr.write(name+'\n')
+ }
+ return out
+}
+
+function stats(levels){
+ for(const c of collections){
+  const parts=c.groups||[[c.id,c.count]]
+  let at=c.start
+  for(const [name,count] of parts){
+   const rows=levels.slice(at,at+count).map(a=>difficulty(a))
+   at+=count
+   const median=k=>rows.map(r=>r[k]).sort((x,y)=>x-y)[rows.length>>1]
+   console.log(name.padEnd(8),'autopilot finishes',(100*median('chance')).toFixed(1)+' %','· steps with hidden traps',(100*median('deep')).toFixed(0)+' %')
+  }
+ }
+}
+
+if(process.argv.includes('--stats'))stats(LEVELS)
+else{
+ const levels=build()
+ fs.writeFileSync(__dirname+'/levels.json',JSON.stringify(levels)+'\n')
+ console.log('levels',levels.length)
+}

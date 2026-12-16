@@ -28,7 +28,21 @@ with sync_playwright() as p:
   print(t.locator('#modal').inner_text(timeout=1200))
   assert t.locator('#modal').is_visible()
   t.locator('#modal .primary').tap()
-  t.locator('#four').tap()
+  t.locator('#size').tap()
+  assert t.locator('#size-menu button').count()==5
+  t.locator('#size-menu button').nth(1).tap()
+  assert t.locator('#size-menu').is_hidden()
   assert t.locator('.tile').count()==16
   t.locator('#hint').click()
   assert t.locator('.target').count()==1
+  t.locator('#label').tap()
+  assert t.locator('.level-grid button').count()==100
+  t.locator('.level-tab').nth(4).tap()
+  assert t.locator('.level-grid button').count()==80
+  t.locator('.level-grid button').nth(2).tap()
+  assert t.locator('#label').inner_text()=='Formen 3'
+  assert t.locator('.tile.void').count()==4
+  t.locator('#size').tap()
+  t.locator('#size-menu button').nth(3).tap()
+  assert t.locator('.tile').count()==36
+  assert t.evaluate('document.body.scrollWidth')<=w
