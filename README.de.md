@@ -17,14 +17,15 @@ Verschmelze zwei gleiche, waagerecht oder senkrecht benachbarte Zahlen. Die Zahl
 
 ## Funktionen
 
-- 480 generierte Rätsel: je 100 mit 3 × 3, 4 × 4, 5 × 5 und 6 × 6 Kacheln, dazu 80 experimentelle Labor-Rätsel in vier Arten (Formen, Lücken, Kaskaden, Fallen).
+- 480 generierte Rätsel: je 100 mit 3 × 3 bis 7 × 7 Kacheln, dazu 100 experimentelle Labor-Rätsel in fünf Arten (Formen, Lücken, Kaskaden, Fallen, Anker). Wer alle 100 einer Größe löst, schaltet sie um 90° gedreht erneut frei – bis zu 400 je Größe.
 - Einzelne Rätsel auf Zeit mit Bestzeit pro Rätsel – spiele so viele, wie du magst.
 - Kompakter Knopf für die Brettgröße und eine Rätselübersicht (Rätselnummer antippen), die zeigt, welche Rätsel du allein oder mit Tipp gelöst hast. Jede Größe merkt sich das zuletzt gespielte Rätsel.
 - Kurzes interaktives Tutorial beim ersten Start (überspringbar, jederzeit über ? wiederholbar) und eine kompakte, bebilderte Regelübersicht.
 - Optionale sofortige Sackgassenwarnungen und visualisierte Erklärungen der Fehlerursache.
 - Fehlertraining mit bis zu 30 lösbaren Stellungen unmittelbar vor einer Sackgasse.
 - Rückgängig, Neustart und Tipps. Mit Tipp zählt die Runde nicht für die Bestzeit. Im Lernmodus erklärt der Tipp auch, warum dieser Zug und kein anderer.
-- Optionaler Nerd-Modus: mögliche Züge, wie viele davon lösbar bleiben, und dein Tempo pro Zug.
+- Optionaler Nerd-Modus: mögliche Züge, wie viele davon lösbar bleiben, und dein Tempo pro Zug, auch im Gewinnfenster.
+- Spielstand in den Einstellungen exportieren und importieren, um zwischen Geräten zu wechseln; beim Einlesen bleibt das bessere Ergebnis erhalten.
 - Deutsch und Englisch, automatisch nach Browsersprache oder manuell über die Einstellungen.
 - Haptisches Feedback auf unterstützten Touchgeräten.
 - Responsive Darstellung auf Smartphone und Desktop.
@@ -47,7 +48,7 @@ python3 build.py
 - `game.js`: Spiellogik, Solver und Fehlererklärungen
 - `app.js`: Bedienung, Zeitmessung und lokaler Speicher
 - `i18n.js`: Übersetzungen
-- `levels.json`: Rätselkatalog. `generate.py` erzeugt die 300 klassischen Rätsel, `generate.cjs` hängt 6 × 6 und die Labor-Sets an (`node generate.cjs --stats` zeigt Schwierigkeitskennzahlen je Set)
+- `levels.json`: Rätselkatalog. `generate.py` erzeugt die 300 klassischen Rätsel, `generate.cjs` hängt 6 × 6, 7 × 7 und die Labor-Sets an (`node generate.cjs --stats` zeigt Schwierigkeitskennzahlen je Set)
 - `build.py`: erzeugt `SumFuse.html` und `worker.mjs` einschließlich Favicon
 
 Nach Änderungen an den Quellen neu bauen und testen:

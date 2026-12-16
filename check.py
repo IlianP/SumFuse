@@ -29,7 +29,7 @@ with sync_playwright() as p:
   assert t.locator('#modal').is_visible()
   t.locator('#modal .primary').tap()
   t.locator('#size').tap()
-  assert t.locator('#size-menu button').count()==5
+  assert t.locator('#size-menu button').count()==6
   t.locator('#size-menu button').nth(1).tap()
   assert t.locator('#size-menu').is_hidden()
   assert t.locator('.tile').count()==16
@@ -37,8 +37,8 @@ with sync_playwright() as p:
   assert t.locator('.target').count()==1
   t.locator('#label').tap()
   assert t.locator('.level-grid button').count()==100
-  t.locator('.level-tab').nth(4).tap()
-  assert t.locator('.level-grid button').count()==80
+  t.locator('.level-tab').nth(5).tap()
+  assert t.locator('.level-grid button').count()==100
   t.locator('.level-grid button').nth(2).tap()
   assert t.locator('#label').inner_text()=='Formen 3'
   assert t.locator('.tile.void').count()==4
@@ -46,3 +46,13 @@ with sync_playwright() as p:
   t.locator('#size-menu button').nth(3).tap()
   assert t.locator('.tile').count()==36
   assert t.evaluate('document.body.scrollWidth')<=w
+  t.locator('#size').tap()
+  t.locator('#size-menu button').nth(4).tap()
+  assert t.locator('.tile').count()==49
+  top=t.locator('#board').bounding_box()['y']
+  t.locator('#settings-open').click()
+  t.locator('#feedback').select_option('2')
+  t.locator('#settings-done').click()
+  t.locator('#hint').click()
+  assert t.locator('#note').get_attribute('data-explain')=='yes'
+  assert t.locator('#board').bounding_box()['y']==top

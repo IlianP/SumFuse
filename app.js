@@ -42,7 +42,7 @@ let drills=[],review=null,paused=null,deadAt=-1,required=0
 let lesson=null,lessonTimer
 try{
  const stored=JSON.parse(localStorage.getItem('zt:drills')||'[]')
- if(Array.isArray(stored))drills=stored.filter(d=>Number.isInteger(d?.index)&&Array.isArray(d.cells)&&levels[d.index]?.length===d.cells.length&&d.cells.every(v=>Number.isInteger(v)&&v>=0&&v<=levels[d.index].reduce((x,y)=>x+y,0))&&d.cells.filter(Boolean).length>1&&d.cells.reduce((x,y)=>x+y,0)===levels[d.index].reduce((x,y)=>x+y,0)&&solve(d.cells)).slice(0,30)
+ if(Array.isArray(stored))drills=stored.filter(d=>Number.isInteger(d?.index)&&Array.isArray(d.cells)&&puzzle(d.index)?.length===d.cells.length&&d.cells.every(v=>Number.isInteger(v)&&v>=0&&v<=puzzle(d.index).reduce((x,y)=>x+y,0))&&d.cells.filter(Boolean).length>1&&d.cells.reduce((x,y)=>x+y,0)===puzzle(d.index).reduce((x,y)=>x+y,0)&&solve(d.cells)).slice(0,30)
 }catch{}
 let feedback=1
 try{const f=localStorage.getItem('zt:feedback');if(['0','1','2'].includes(f))feedback=Number(f)}catch{}
@@ -54,17 +54,27 @@ $('feedback').onchange=()=>{
  draw()
 }
 $('alarm').onclick=()=>$('undo').onclick()
-// Progress per catalogue index: 0 open, 1 solved with a hint, 2 solved alone.
-// A stored best time always counts as solved alone.
-let progress=''
-try{progress=localStorage.getItem('zt:solved')||''}catch{}
-function solvedState(i){return read('best'+i)?2:Number(progress[i])||0}
+// Progress per catalogue index and turn: 0 open, 1 solved with a hint,
+// 2 solved alone. A stored best time always counts as solved alone.
+const progressKey=t=>'zt:solved'+(t||'')
+const progress=[0,1,2,3].map(t=>{try{return localStorage.getItem(progressKey(t))||''}catch{return ''}})
+function solvedState(i){return read('best'+i)?2:Number(progress[Math.floor(i/TURN)][i%TURN])||0}
 function markSolved(i,state){
  if(solvedState(i)>=state)return
- progress=progress.padEnd(levels.length,'0')
- progress=progress.slice(0,i)+state+progress.slice(i+1)
- try{localStorage.setItem('zt:solved',progress)}catch{}
+ const t=Math.floor(i/TURN),k=i%TURN,p=progress[t].padEnd(levels.length,'0')
+ progress[t]=p.slice(0,k)+state+p.slice(k+1)
+ try{localStorage.setItem(progressKey(t),progress[t])}catch{}
 }
+// Each size shows its 100 puzzles turned by 90° once all of them are solved,
+// and so on up to three turns: puzzle 101 is puzzle 1 turned once.
+function turns(c){
+ if(!c.size)return 1
+ let t=1
+ while(t<4&&Array.from({length:c.count},(_,k)=>c.start+k+(t-1)*TURN).every(solvedState))t++
+ return t
+}
+function position(i){return Math.floor(i/TURN)*collectionOf(i).count+i%TURN-collectionOf(i).start}
+function atPosition(c,p){return c.start+p%c.count+Math.floor(p/c.count)*TURN}
 let nerd=!!read('nerd')
 function setNerd(value){
  nerd=value
@@ -133,12 +143,12 @@ $('practice').onclick=()=>{
  }else beginReview(drills[0])
 }
 function offset(i,d){
- const c=collectionOf(i)
- return c.start+((i-c.start+d)%c.count+c.count)%c.count
+ const c=collectionOf(i),total=c.count*turns(c)
+ return atPosition(c,((position(i)+d)%total+total)%total)
 }
 function levelName(i){
  const c=collectionOf(i)
- let k=i-c.start
+ let k=position(i)
  for(const [group,count] of c.groups||[]){
   if(k<count)return ui(group)+' '+(k+1)
   k-=count
@@ -166,7 +176,7 @@ function load(i){
  elapsed=0
  assisted=false
  memo=new Map()
- a=(lesson!==null?lessons[lesson].cells:review?review.cells:levels[i]).slice()
+ a=(lesson!==null?lessons[lesson].cells:review?review.cells:puzzle(i)).slice()
  required=a.filter(Boolean).length-1
  deadAt=-1
  historyList=[]
@@ -232,7 +242,7 @@ function draw(last=[]){
  }
  board.replaceChildren()
  // Cells that are empty in the original puzzle are not part of the board.
- const shape=lesson===null?levels[index]:null
+ const shape=lesson===null?puzzle(index):null
  note.dataset.explain='no'
  a.forEach((v,i)=>{
   const b=document.createElement('button')
@@ -346,10 +356,13 @@ function commit(next,moves){
   }
   tick()
   start=null
+  const c=collectionOf(first),layers=turns(c)
   markSolved(first,assisted?1:2)
   const better=!assisted&&(!record||elapsed<record)
   if(better){record=elapsed;save(recordKey,elapsed);$('best').textContent=fmt(elapsed)}
-  dialog(better?tr('Neue Bestzeit!','New best time!'):tr('Geschafft!','Solved!'),a[j]+tr(' in ',' in ')+fmt(elapsed)+tr(' · '+required+' Züge.',' · '+required+' moves.')+(assisted?tr(' Übungsrunde mit Tipp, ohne Bestzeit.',' Practice run with a hint, no best time.'):''),true)
+  const pace=nerd&&historyList.length>1?tr(' · '+seconds(elapsed/(historyList.length-1))+' s/Zug',' · '+seconds(elapsed/(historyList.length-1))+' s/move'):''
+  const unlocked=turns(c)>layers?tr(' 🎉 Neu freigeschaltet: Rätsel '+(layers*c.count+1)+'–'+(layers+1)*c.count+' – alle noch einmal, um '+90*layers+'° gedreht.',' 🎉 Unlocked: puzzles '+(layers*c.count+1)+'–'+(layers+1)*c.count+' – all of them again, turned by '+90*layers+'°.'):''
+  dialog(better?tr('Neue Bestzeit!','New best time!'):tr('Geschafft!','Solved!'),a[j]+tr(' in ',' in ')+fmt(elapsed)+tr(' · '+historyList.length+' Züge',' · '+historyList.length+' moves')+pace+'.'+(assisted?tr(' Übungsrunde mit Tipp, ohne Bestzeit.',' Practice run with a hint, no best time.'):'')+unlocked,true)
  }
  draw(destinations)
 }
@@ -474,6 +487,8 @@ $('hint').onclick=()=>{
   note.dataset.explain='yes'
  }
 }
+// Tapping an explanation that covers the buttons puts it away.
+note.onclick=()=>{if(note.dataset.explain==='yes')draw()}
 $('reset').onclick=()=>load(first)
 $('again').onclick=()=>{modal.close();load(first)}
 $('prev').onclick=()=>step(-1)
@@ -481,13 +496,13 @@ $('next').onclick=()=>step(1)
 // Switching collections returns to the puzzle last played there, or else
 // to the first one not solved yet.
 function firstOpen(c){
- for(let i=c.start;i<c.start+c.count;i++)if(!solvedState(i))return i
+ for(let p=0;p<c.count*turns(c);p++)if(!solvedState(atPosition(c,p)))return atPosition(c,p)
  return -1
 }
 function openCollection(c){
  if(collectionOf(first)===c)return
  const last=read('last'+c.id)-1
- load(last>=c.start&&last<c.start+c.count?last:Math.max(firstOpen(c),c.start))
+ load(last>=0&&collectionOf(last)===c&&position(last)<c.count*turns(c)?last:firstOpen(c)<0?c.start:firstOpen(c))
 }
 const sizeMenu=$('size-menu')
 function closeSizes(){
@@ -520,9 +535,9 @@ if(typeof document.addEventListener==='function'){
 // Overview of every puzzle in a collection, coloured by progress.
 const overview=$('levels')
 let shown
-function cell(i){
+function cell(i,number){
  const b=document.createElement('button'),state=solvedState(i),best=read('best'+i)
- b.textContent=i-shown.start+1-groupStart(i)
+ b.textContent=number
  b.dataset.state=state
  if(i===first)b.setAttribute('aria-current',true)
  b.setAttribute('aria-label',levelName(i)+' · '+ui(['legendOpen','legendHint','legendSolved'][state])+(best?' · '+fmt(best):''))
@@ -530,36 +545,28 @@ function cell(i){
  b.onclick=()=>{overview.close();if(i!==first)load(i)}
  return b
 }
-function groupStart(i){
- let k=i-shown.start,offset=0
- for(const [,count] of shown.groups||[]){
-  if(k<count)break
-  k-=count
-  offset+=count
- }
- return offset
-}
 function renderLevels(){
  const tabs=$('level-tabs'),list=$('level-list')
  tabs.replaceChildren()
  for(const c of collections){
-  const b=document.createElement('button'),done=countSolved(c.start,c.count)
+  const b=document.createElement('button'),done=countSolved(c),total=c.count*turns(c)
   b.className='level-tab'
   b.setAttribute('role','tab')
   b.setAttribute('aria-selected',c===shown)
-  b.setAttribute('aria-label',sizeName(c)+' · '+done+' / '+c.count)
-  b.innerHTML='<span>'+gridIcon(c)+'</span><small>'+done+'/'+c.count+'</small>'
+  b.setAttribute('aria-label',sizeName(c)+' · '+done+' / '+total)
+  b.innerHTML='<span>'+gridIcon(c)+'</span><small>'+done+'/'+total+'</small>'
   b.onclick=()=>{shown=c;renderLevels()}
   tabs.append(b)
  }
- const done=countSolved(shown.start,shown.count)
+ const layers=turns(shown),total=shown.count*layers,done=countSolved(shown)
  let hinted=0,sum=0,timed=0
- for(let i=shown.start;i<shown.start+shown.count;i++){
+ for(let p=0;p<total;p++){
+  const i=atPosition(shown,p)
   if(solvedState(i)===1)hinted++
   const best=read('best'+i)
   if(best){sum+=best;timed++}
  }
- $('level-summary').textContent=tr(done+' von '+shown.count+' gelöst',done+' of '+shown.count+' solved')+(hinted?tr(' · '+hinted+' mit Tipp',' · '+hinted+' with hint'):'')+(timed?tr(' · Ø Bestzeit ',' · avg. best ')+fmt(sum/timed):'')
+ $('level-summary').textContent=tr(done+' von '+total+' gelöst',done+' of '+total+' solved')+(hinted?tr(' · '+hinted+' mit Tipp',' · '+hinted+' with hint'):'')+(timed?tr(' · Ø Bestzeit ',' · avg. best ')+fmt(sum/timed):'')
  list.replaceChildren()
  if(shown.groups){
   const intro=document.createElement('p')
@@ -567,30 +574,38 @@ function renderLevels(){
   intro.textContent=ui('labIntro')
   list.append(intro)
  }
- let at=shown.start
- for(const [group,count] of shown.groups||[[null,shown.count]]){
-  if(group){
-   const h=document.createElement('h3'),small=document.createElement('small'),p=document.createElement('p')
-   h.textContent=ui(group)
-   small.textContent=countSolved(at,count)+'/'+count
+ // Lab groups, or one section per unlocked turn of a size.
+ const sections=shown.groups?shown.groups.map(([group,count])=>[ui(group),ui(group+'Note'),count]):
+  Array.from({length:layers},(_,t)=>[layers>1?tr('Rätsel ','Puzzles ')+(t*shown.count+1)+'–'+(t+1)*shown.count:null,t?tr('Um '+90*t+'° gedreht.','Turned by '+90*t+'°.'):null,shown.count])
+ let p=0
+ for(const [title,note,count] of sections){
+  const ids=Array.from({length:count},(_,k)=>atPosition(shown,p+k))
+  if(title){
+   const h=document.createElement('h3'),small=document.createElement('small')
+   h.textContent=title
+   small.textContent=ids.filter(solvedState).length+'/'+count
    h.append(small)
-   p.textContent=ui(group+'Note')
-   list.append(h,p)
+   list.append(h)
+  }
+  if(note){
+   const line=document.createElement('p')
+   line.textContent=note
+   list.append(line)
   }
   const grid=document.createElement('div')
   grid.className='level-grid'
-  for(let i=at;i<at+count;i++)grid.append(cell(i))
+  ids.forEach((i,k)=>grid.append(cell(i,shown.groups?k+1:p+k+1)))
   list.append(grid)
-  at+=count
+  p+=count
  }
  const next=firstOpen(shown),button=$('level-next')
  button.hidden=next<0
  button.textContent=tr('Nächstes offenes: ','Next open: ')+(next<0?'':levelName(next))
  button.onclick=()=>{overview.close();if(next!==first)load(next)}
 }
-function countSolved(from,count){
+function countSolved(c){
  let done=0
- for(let i=from;i<from+count;i++)if(solvedState(i))done++
+ for(let p=0;p<c.count*turns(c);p++)if(solvedState(atPosition(c,p)))done++
  return done
 }
 $('label').onclick=()=>{
@@ -601,6 +616,62 @@ $('label').onclick=()=>{
  overview.showModal()
 }
 $('levels-close').onclick=()=>overview.close()
+// Saved game: every zt: key of this browser. Importing merges, keeping the
+// better best time, the better solved state and the union of practice positions.
+function savedGame(){
+ const data={}
+ try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);if(key.startsWith('zt:'))data[key]=localStorage.getItem(key)}}catch{}
+ return {app:'SumFuse',version:1,data}
+}
+function mergeSave(current,incoming){
+ const out={...current}
+ for(const [key,value] of Object.entries(incoming)){
+  if(!key.startsWith('zt:')||typeof value!=='string')continue
+  const old=out[key]
+  if(old===undefined)out[key]=value
+  else if(/^zt:best\d+$/.test(key)){
+   const x=Number(old)||0,y=Number(value)||0
+   out[key]=String(x&&y?Math.min(x,y):x||y)
+  }else if(/^zt:solved\d?$/.test(key)){
+   let merged=''
+   for(let i=0;i<Math.max(old.length,value.length);i++)merged+=Math.max(Number(old[i])||0,Number(value[i])||0)
+   out[key]=merged
+  }else if(key==='zt:drills'){
+   try{
+    const list=[...JSON.parse(old),...JSON.parse(value)]
+    out[key]=JSON.stringify(list.filter((d,k)=>list.findIndex(e=>e.index===d.index&&String(e.cells)===String(d.cells))===k).slice(0,30))
+   }catch{out[key]=value}
+  }else out[key]=value
+ }
+ return out
+}
+$('export').onclick=async()=>{
+ const text=JSON.stringify(savedGame()),name='sumfuse-'+new Date().toLocaleDateString('sv')+'.json'
+ const file=typeof File==='function'?new File([text],name,{type:'application/json'}):null
+ // Phones get the share sheet, so the file can go straight to another device.
+ if(file&&navigator.canShare?.({files:[file]})){
+  try{await navigator.share({files:[file],title:'SumFuse'});return}catch(e){if(e?.name==='AbortError')return}
+ }
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([text],{type:'application/json'}))
+ link.download=name
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+$('import').onclick=()=>$('import-file').click()
+$('import-file').onchange=async()=>{
+ const file=$('import-file').files?.[0]
+ $('import-file').value=''
+ if(!file)return
+ let incoming
+ try{incoming=JSON.parse(await file.text())}catch{}
+ $('settings').close()
+ if(incoming?.app!=='SumFuse'||typeof incoming.data!=='object')return dialog(ui('saveGame'),tr('Diese Datei ist kein SumFuse-Spielstand.','This file is not a SumFuse saved game.'))
+ const merged=mergeSave(savedGame().data,incoming.data)
+ try{for(const [key,value] of Object.entries(merged))localStorage.setItem(key,value)}catch{}
+ dialog(tr('Spielstand eingelesen','Saved game loaded'),tr('Fortschritt und Bestzeiten sind zusammengeführt. Das Spiel lädt neu.','Progress and best times have been merged. The game will reload.'))
+ modal.querySelector('.primary').onclick=()=>location.reload()
+}
 const rules=$('rules')
 $('help').onclick=()=>{
  cancelPointers()
@@ -664,7 +735,7 @@ function openGame(){
  endLesson()
  if(review)resumeGame()
  const hash=location.hash
- load(hash==='#5'?200:levels[read('index')]?read('index'):0)
+ load(hash==='#5'?200:puzzle(read('index'))?read('index'):0)
  if(hash==='#5'||hash==='#sprint')try{history.replaceState(null,'',location.pathname+location.search)}catch{}
 }
 function refreshLanguage(){

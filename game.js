@@ -6,13 +6,33 @@ const collections=[
  {id:'4',size:4,count:100},
  {id:'5',size:5,count:100},
  {id:'6',size:6,count:100},
- {id:'lab',count:80,groups:[['shapes',20],['gaps',20],['cascade',20],['traps',20]]}
+ {id:'7',size:7,count:100},
+ // The lab stays last so that new experimental groups can be appended.
+ {id:'lab',count:100,groups:[['shapes',20],['gaps',20],['cascade',20],['traps',20],['anchor',20]]}
 ]
 {
  let start=0
  for(const c of collections){c.start=start;start+=c.count}
 }
-function collectionOf(i){return collections.find(c=>i>=c.start&&i<c.start+c.count)||collections[0]}
+// Turned copies: index + t*TURN is catalogue puzzle index turned by t × 90°.
+const TURN=100000
+function collectionOf(i){
+ const k=i%TURN
+ return collections.find(c=>k>=c.start&&k<c.start+c.count)||collections[0]
+}
+function rotate(a,turns){
+ const n=Math.sqrt(a.length)
+ for(let t=0;t<turns;t++){
+  const b=new Array(a.length)
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)b[c*n+n-1-r]=a[r*n+c]
+  a=b
+ }
+ return a.slice()
+}
+function puzzle(i){
+ const base=levels[i%TURN],turns=Math.floor(i/TURN)
+ return base&&turns<4?rotate(base,turns):undefined
+}
 function pair(a,i,j){
  const n=Math.sqrt(a.length)
  return !!a[i]&&a[i]===a[j]&&Math.abs(i%n-j%n)+Math.abs(Math.floor(i/n)-Math.floor(j/n))===1

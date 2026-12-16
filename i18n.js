@@ -79,7 +79,13 @@ const strings={
  cascade:['Kaskaden','Cascades'],
  cascadeNote:['Lange Verdopplungsketten mit Werten bis 1024.','Long doubling chains with values up to 1024.'],
  traps:['Fallen','Traps'],
- trapsNote:['Klassisches 5 × 5, ausgewählt nach versteckten Fallen.','Classic 5 × 5, picked for hidden traps.']
+ trapsNote:['Klassisches 5 × 5, ausgewählt nach versteckten Fallen.','Classic 5 × 5, picked for hidden traps.'],
+ saveGame:['Spielstand','Saved game'],
+ saveDescription:['Fortschritt, Bestzeiten und Einstellungen als Datei sichern und auf einem anderen Gerät einlesen. Beim Einlesen bleibt jeweils das bessere Ergebnis erhalten.','Back up progress, best times and settings as a file and load them on another device. Importing always keeps the better result.'],
+ export:['Exportieren','Export'],
+ import:['Importieren','Import'],
+ anchor:['Anker','Anchor'],
+ anchorNote:['Eine große Zahl hält die Hälfte – drumherum muss alles in der richtigen Reihenfolge zu ihr wachsen.','One big number holds half – everything around it has to grow towards it in the right order.']
 }
 function ui(key){return tr(...strings[key])}
 function translateStatic(){

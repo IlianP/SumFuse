@@ -1,5 +1,5 @@
 // Generates the catalogue after the 300 classic puzzles from generate.py:
-// 100 puzzles on 6 × 6 and the experimental lab sets. Usage:
+// 100 puzzles each on 6 × 6 and 7 × 7, then the experimental lab sets. Usage:
 //   node generate.cjs          rewrite levels.json (classic part is kept)
 //   node generate.cjs --stats  print difficulty figures per collection
 // Puzzles are built backwards from a single tile, so every one is solvable.
@@ -41,11 +41,12 @@ const shapes=[
 
 // Split one tile into two halves on an empty neighbor until the mask is full.
 // exponent>0 prefers splitting large tiles (balanced), <0 small ones (cascades).
-function carve(mask,total,rand,exponent){
+function carve(mask,total,rand,exponent,starts){
  const N=mask.length,adj=neighbors[N],cells=mask.flatMap((m,i)=>m?[i]:[])
+ starts=starts||cells
  for(let attempt=0;attempt<200;attempt++){
   const a=new Array(N).fill(0)
-  a[cells[Math.floor(rand()*cells.length)]]=total
+  a[starts[Math.floor(rand()*starts.length)]]=total
   for(let s=1;s<cells.length;s++){
    const options=[]
    for(let i=0;i<N;i++)if(a[i]>1)for(const j of adj[i])if(mask[j]&&!a[j])options.push([i,j])
@@ -57,6 +58,15 @@ function carve(mask,total,rand,exponent){
   if(cells.every(i=>a[i]))return a
  }
  return null
+}
+// One big tile holds half of the total; the other half is spread around it
+// with small numbers, so the board has to be built up towards the anchor.
+function anchored(n,total,rand,exponent){
+ const N=n*n,at=n%2&&rand()<.6?(N-1)/2:Math.floor(rand()*N),mask=full(n)
+ mask[at]=0
+ const a=carve(mask,total/2,rand,exponent,neighbors[N][at])
+ if(a)a[at]=total/2
+ return a
 }
 function connectedMask(mask){
  const adj=neighbors[mask.length],start=mask.indexOf(1),seen=new Set([start])
@@ -137,12 +147,20 @@ function build(){
    if(a&&!seen.has(a.join())){seen.add(a.join());out.push(a);break}
   }
  }
+ // 7 × 7: same recipe again.
+ for(let k=0;k<100;k++){
+  for(;;){
+   const a=distinct(carve(full(7),2048,rand,balanced),6)
+   if(a&&!seen.has(a.join())){seen.add(a.join());out.push(a);break}
+  }
+ }
  const lab=collections.find(c=>c.id==='lab')
  const recipes={
   shapes:k=>()=>{const mask=shapes[k%shapes.length];return distinct(carve(mask,totalFor(mask.filter(Boolean).length),rand,balanced),4)},
   gaps:k=>()=>{const n=k%2?6:5,mask=holes(n,.2+.12*rand(),rand);return distinct(carve(mask,totalFor(mask.filter(Boolean).length),rand,balanced),4)},
   cascade:k=>()=>{const n=k%2?5:4;return distinct(carve(full(n),n===4?1024:2048,rand,()=>-1+.8*rand()),6)},
-  traps:()=>()=>distinct(carve(full(5),512,rand,balanced),4)
+  traps:()=>()=>distinct(carve(full(5),512,rand,balanced),4),
+  anchor:k=>()=>{const n=3+k%3;return distinct(anchored(n,[32,64,128][n-3],rand,balanced),3)}
  }
  for(const [name,count] of lab.groups){
   for(let k=0;k<count;k++){

@@ -17,14 +17,15 @@ Merge two equal, horizontally or vertically adjacent numbers. The destination do
 
 ## Features
 
-- 480 generated puzzles: 100 each on 3 × 3, 4 × 4, 5 × 5 and 6 × 6 boards, plus 80 experimental lab puzzles in four types (shapes, gaps, cascades, traps).
+- 480 generated puzzles: 100 each on 3 × 3 up to 7 × 7 boards, plus 100 experimental lab puzzles in five types (shapes, gaps, cascades, traps, anchor). Solve all 100 of a size to unlock them again, turned by 90° – up to 400 per size.
 - Individual timed puzzles with a personal best per puzzle – play as many as you like.
 - A compact board-size button and a puzzle overview (tap the puzzle number) showing which puzzles you solved on your own or with a hint. Each size remembers the puzzle you last played.
 - A short interactive tutorial on first launch (skippable, replayable from ?) and a compact illustrated rules overview.
 - Optional immediate dead-end warnings and visual explanations of why a move blocks the solution.
 - Mistake practice: revisit up to 30 solvable positions immediately before a dead end.
 - Undo, restart and hints. Using a hint excludes that run from personal-best scoring. In learn mode, a hint also explains why this move and not another.
-- Optional nerd mode: possible moves, how many of them keep the puzzle solvable, and your pace per move.
+- Optional nerd mode: possible moves, how many of them keep the puzzle solvable, and your pace per move, also shown when you finish a puzzle.
+- Export and import your saved game in Settings to move progress between devices; importing keeps the better result.
 - English and German, automatically selected from browser preferences or manually in Settings.
 - Haptic feedback on supported touch devices.
 - Responsive layout for phones and desktop browsers.
@@ -47,7 +48,7 @@ Open the generated `SumFuse.html` in a browser. The standalone file needs no web
 - `game.js`: game rules, solver and explanations
 - `app.js`: interface, controls, timing and persistence
 - `i18n.js`: English/German localization
-- `levels.json`: puzzle catalogue. `generate.py` creates the 300 classic puzzles, `generate.cjs` appends 6 × 6 and the lab sets (`node generate.cjs --stats` prints difficulty figures per set)
+- `levels.json`: puzzle catalogue. `generate.py` creates the 300 classic puzzles, `generate.cjs` appends 6 × 6, 7 × 7 and the lab sets (`node generate.cjs --stats` prints difficulty figures per set)
 - `build.py`: embeds sources and favicon into `SumFuse.html` and `worker.mjs`
 
 Rebuild after editing the sources, then run:
