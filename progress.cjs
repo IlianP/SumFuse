@@ -11,7 +11,7 @@ function element(){
 function el(id){return nodes[id]??=element()}
 const document={getElementById:el,createElement:element},window={},location={hash:''},setInterval=()=>{}
 const localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k),key:k=>[...storage.keys()][k],get length(){return storage.size}}
-eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+fs.readFileSync('app.js','utf8')+`
+eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8').replace("/*GRADES*/''",JSON.stringify(fs.readFileSync('grades.txt','utf8').trim()))+'\n'+fs.readFileSync('app.js','utf8')+`
 assert(!storage.has('zt:best5')&&!storage.has('zt:solved')&&storage.get('zt:last3')!=='7'&&storage.get('zt:index')!=='5')
 assert.equal(storage.get('zt:language'),'de')
 assert.equal(storage.get('zt:catalogue'),'3')
@@ -137,5 +137,13 @@ assert.equal(el('level-next').textContent,'Nächstes offenes: Rätsel 101')
 const merged=mergeSave({'zt:best3':'5000','zt:solved':'210','zt:feedback':'1','zt:drills':JSON.stringify([{index:1,cells:[1]}])},
  {'zt:best3':'4000','zt:best9':'7000','zt:solved':'0122','zt:feedback':'2','other':'x','zt:drills':JSON.stringify([{index:1,cells:[1]},{index:2,cells:[2]}])})
 assert.deepEqual(merged,{'zt:best3':'4000','zt:best9':'7000','zt:solved':'2122','zt:feedback':'2','zt:drills':JSON.stringify([{index:1,cells:[1]},{index:2,cells:[2]}])})
+// Difficulty dots: one per puzzle, next to the number and as a span per stage.
+assert.equal(grades.length,levels.length)
+assert(/^[1-5]+$/.test(grades))
+load(collections[1].start)
+assert.equal(el('label').dataset.dots,dots(gradeOf(collections[1].start)))
+assert.match(el('label').getAttribute('aria-label'),/Schwierigkeit [1-5] von 5/)
+shown=collections[1];renderLevels()
+assert(el('level-list').children.some(c=>c.className==='grade-range'&&/^Schwierigkeit [●○]{5}/.test(c.textContent)))
 console.log('Collections, progress, overview and nerd mode OK')
 `)

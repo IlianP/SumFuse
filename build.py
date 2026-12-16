@@ -1,7 +1,7 @@
 from pathlib import Path
 import json,base64
 read=lambda f:Path(f).read_text()
-game=read('i18n.js')+'\n'+read('game.js').replace('LEVELS',read('levels.json'))
+game=read('i18n.js')+'\n'+read('game.js').replace('LEVELS',read('levels.json')).replace("/*GRADES*/''",json.dumps(read('grades.txt').strip()))
 icon=base64.b64encode(Path('favicon.png').read_bytes()).decode()
 ico=base64.b64encode(Path('favicon.ico').read_bytes()).decode()
 html=read('index.html').replace('FAVICON_DATA',icon).replace('GAME',game).replace('APP',read('app.js'))

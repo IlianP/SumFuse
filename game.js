@@ -1,4 +1,6 @@
 const levels=LEVELS
+// Difficulty dots 1–5 per catalogue index (grades.txt, inserted by build.py).
+const grades=/*GRADES*/''
 // Collections in catalogue order. Best times are stored per catalogue index,
 // so new collections are only ever appended.
 const collections=[

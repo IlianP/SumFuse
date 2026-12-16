@@ -1,6 +1,6 @@
 // Generates the whole catalogue: 100 puzzles on 3 × 3, 300 on each board size
 // from 4 × 4 to 7 × 7, then the experimental lab sets. Usage:
-//   node generate.cjs          rewrite levels.json
+//   node generate.cjs          rewrite levels.json and grades.txt (dots 1–5)
 //   node generate.cjs --sort   only reorder levels.json by difficulty
 //   node generate.cjs --stats  print difficulty figures per collection
 // Every collection and lab group is ordered from easy to hard.
@@ -164,6 +164,7 @@ function grade(level){
  const d=difficulty(level,48,7)
  return -Math.log(Math.max(d.chance,1e-6))+8*d.deep
 }
+const scoreOf=new Map()
 // Sorts each collection and lab group from easy to hard; ties keep their order.
 function sortByDifficulty(levels){
  const out=levels.slice()
@@ -171,6 +172,7 @@ function sortByDifficulty(levels){
   let at=c.start
   for(const [,count] of c.groups||[[c.id,c.count]]){
    const part=out.slice(at,at+count).map((a,k)=>({a,k,g:grade(a)}))
+   for(const p of part)scoreOf.set(p.a.join(),p.g)
    part.sort((x,y)=>x.g-y.g||x.k-y.k)
    part.forEach((p,k)=>out[at+k]=p.a)
    at+=count
@@ -254,5 +256,10 @@ if(process.argv.includes('--stats'))stats(LEVELS)
 else{
  const levels=keepDemo(sortByDifficulty(process.argv.includes('--sort')?LEVELS:build()))
  fs.writeFileSync(__dirname+'/levels.json',JSON.stringify(levels)+'\n')
+ // Dots shown in the game: 1 to 5 by fifths of the whole catalogue, so they
+ // compare across sizes. One digit per puzzle.
+ const scores=levels.map(a=>scoreOf.get(a.join())),sorted=scores.slice().sort((x,y)=>x-y)
+ const cuts=[1,2,3,4].map(q=>sorted[Math.floor(q*sorted.length/5)])
+ fs.writeFileSync(__dirname+'/grades.txt',scores.map(g=>1+cuts.filter(c=>g>=c).length).join('')+'\n')
  console.log('levels',levels.length)
 }

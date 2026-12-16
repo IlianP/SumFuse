@@ -167,6 +167,9 @@ function levelName(i){
  }
  return tr('Rätsel ','Puzzle ')+(k+1)
 }
+// Difficulty dots 1–5 (grades.txt); 0 where the catalogue has none.
+function gradeOf(i){return Number(grades[i])||0}
+function dots(g){return '●'.repeat(g)+'○'.repeat(5-g)}
 function sizeName(c){return c.groups?ui('lab'):c.size+' × '+c.size}
 function gridIcon(c){
  if(c.groups)return '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 5h10M17 5v11L8 32a3 3 0 0 0 3 4h18a3 3 0 0 0 3-4l-9-16V5M12 26h16"/></svg>'
@@ -210,8 +213,10 @@ function renderBoard(){
  $('best').textContent=review?drills.length:record?fmt(record):'–'
  $('goal').textContent=a.reduce((s,v)=>s+v)
  const c=collectionOf(i)
+ const grade=lesson===null?gradeOf(i):0
  $('label').textContent=levelName(i)
- $('label').setAttribute('aria-label',levelName(i)+tr(' · alle Rätsel anzeigen',' · show all puzzles'))
+ $('label').dataset.dots=grade?dots(grade):''
+ $('label').setAttribute('aria-label',levelName(i)+(grade?tr(' · Schwierigkeit '+grade+' von 5',' · difficulty '+grade+' of 5'):'')+tr(' · alle Rätsel anzeigen',' · show all puzzles'))
  $('size').innerHTML=gridIcon(c)
  $('size').setAttribute('aria-label',ui('boardSize')+': '+sizeName(c))
  $('size').title=ui('boardSize')
@@ -603,6 +608,15 @@ function renderLevels(){
   if(note){
    const line=document.createElement('p')
    line.textContent=note
+   list.append(line)
+  }
+  // The span of difficulty dots in this stage or group.
+  const span=ids.map(gradeOf).filter(Boolean)
+  if(span.length){
+   const low=Math.min(...span),high=Math.max(...span),line=document.createElement('p')
+   line.className='grade-range'
+   line.textContent=tr('Schwierigkeit ','Difficulty ')+dots(low)+(high>low?tr(' bis ',' to ')+dots(high):'')
+   line.setAttribute('aria-label',tr('Schwierigkeit ','Difficulty ')+low+(high>low?tr(' bis ',' to ')+high:'')+tr(' von 5',' of 5'))
    list.append(line)
   }
   const grid=document.createElement('div')

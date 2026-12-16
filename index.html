@@ -35,7 +35,9 @@ nav{margin:23px 0 19px;font-size:15px}
 #size-menu button{position:relative;width:46px;height:46px;padding:0;border-radius:12px;background:#eef1e8}
 #size-menu button[aria-checked=true]{background:#153f35;color:white}
 #label{background:#e6e9df;border-radius:12px;padding:0 10px 0 12px;gap:5px;white-space:nowrap}
-#label:after{content:'';width:11px;height:11px;opacity:.55;background:linear-gradient(currentColor 0 0) 0 0/4px 4px,linear-gradient(currentColor 0 0) 7px 0/4px 4px,linear-gradient(currentColor 0 0) 0 7px/4px 4px,linear-gradient(currentColor 0 0) 7px 7px/4px 4px;background-repeat:no-repeat}
+#label:before{content:attr(data-dots);order:1;font-size:9px;letter-spacing:1px;opacity:.8}
+#label[data-dots=""]:before{display:none}
+#label:after{order:2;content:'';width:11px;height:11px;opacity:.55;background:linear-gradient(currentColor 0 0) 0 0/4px 4px,linear-gradient(currentColor 0 0) 7px 0/4px 4px,linear-gradient(currentColor 0 0) 0 7px/4px 4px,linear-gradient(currentColor 0 0) 7px 7px/4px 4px;background-repeat:no-repeat}
 #nerd{font-size:12px;font-weight:650;color:#567168;font-variant-numeric:tabular-nums;white-space:nowrap}
 #nerd b{color:#143a33}
 #game[data-review=yes] #nerd{display:none}
@@ -55,6 +57,7 @@ nav{margin:23px 0 19px;font-size:15px}
 #level-summary{margin:12px 2px 10px;font-size:13px;color:#3d5e56;font-weight:600}
 #level-list h3{display:flex;justify-content:space-between;align-items:baseline;margin:12px 2px 2px;font-size:15px}
 #level-list h3 small{margin:0}
+#level-list .grade-range{letter-spacing:.5px}
 #level-list p{margin:0 2px 6px;font-size:12px;color:#567168}
 #level-list p.lab-intro{margin:0 2px 4px;font-size:13px;color:#3d5e56}
 .level-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
