@@ -37,8 +37,6 @@ const strings={
  help:['Spielregeln','How to play'],
  previous:['Vorheriges Rätsel','Previous puzzle'],
  next:['Nächstes Rätsel','Next puzzle'],
- single:['Einzel','Solo'],
- sprint:['3er-Sprint','3-puzzle sprint'],
  goal:['Ziel','Goal'],
  time:['Zeit','Time'],
  best:['Bestzeit','Best time'],
@@ -48,7 +46,23 @@ const strings={
  hint:['Tipp','Hint'],
  retry:['Erneut spielen','Play again'],
  practice:['Fehlertraining','Mistake practice'],
- training:['Training','Practice']
+ training:['Training','Practice'],
+ tutorial:['Tutorial','Tutorial'],
+ letsGo:['Los geht’s','Let’s go'],
+ tutorialStart:['▶ Tutorial','▶ Tutorial'],
+ ruleMergeTitle:['Verschmelzen','Merge'],
+ ruleMerge:['Zwei gleiche Nachbarn, waagrecht oder senkrecht. Das Ziel verdoppelt sich, die Quelle wird leer.','Two equal neighbors, horizontal or vertical. The destination doubles, the source becomes empty.'],
+ ruleGoalTitle:['Eine Kachel','One tile'],
+ ruleGoal:['Verschmelze das ganze Brett zu einer einzigen Zahl.','Merge the whole board into a single number.'],
+ ruleDirectionTitle:['Richtung zählt','Direction matters'],
+ ruleDirection:['Leere Felder bleiben leer. Eine Lücke trennt Zahlen für immer.','Empty cells stay empty. A gap separates numbers for good.'],
+ ruleControlsTitle:['Tippen oder ziehen','Tap or drag'],
+ ruleControls:['Nur ein Partner? Einmal tippen. Sonst Ziel antippen oder hinziehen.','Only one partner? Tap once. Otherwise tap the destination or drag.'],
+ toolUndo:['↶ Zurück: Zug zurücknehmen','↶ Undo: take back a move'],
+ toolHint:['💡 Tipp: ohne Bestzeit','💡 Hint: no best time'],
+ toolTimer:['⏱ Uhr startet mit dem ersten Zug','⏱ Timer starts on your first move'],
+ toolTwo:['✌ Zwei Finger: zwei Paare zugleich','✌ Two fingers: two pairs at once'],
+ toolPractice:['↺ Fehlertraining: Sackgassen üben','↺ Mistake practice: replay dead ends']
 }
 function ui(key){return tr(...strings[key])}
 function translateStatic(){

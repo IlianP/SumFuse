@@ -18,7 +18,8 @@ Merge two equal, horizontally or vertically adjacent numbers. The destination do
 ## Features
 
 - 300 independently generated puzzles: 100 each on 3 × 3, 4 × 4 and 5 × 5 boards.
-- Solo timed play and continuous three-puzzle sprints, with separate personal bests.
+- Individual timed puzzles with a personal best per puzzle – play as many as you like.
+- A short interactive tutorial on first launch (skippable, replayable from ?) and a compact illustrated rules overview.
 - Optional immediate dead-end warnings and visual explanations of why a move blocks the solution.
 - Mistake practice: revisit up to 30 solvable positions immediately before a dead end.
 - Undo, restart and hints. Using a hint excludes that run from personal-best scoring.
@@ -52,7 +53,8 @@ Rebuild after editing the sources, then run:
 ```sh
 python3 build.py
 node test.cjs
-node sprint.cjs
+node practice.cjs
+node tutorial.cjs
 node feedback.cjs
 node multitouch.cjs
 node haptics.cjs

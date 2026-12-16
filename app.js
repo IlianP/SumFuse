@@ -35,9 +35,11 @@ function tick(){
  $('time').textContent=fmt(elapsed)
 }
 setInterval(()=>{if(start!==null)tick()},50)
-let sprint=false,first=0,round=1,recordKey,memo
+let first=0,recordKey,memo
 // Keep the solvable position immediately before the first irreversible mistake.
 let drills=[],review=null,paused=null,deadAt=-1,required=0
+// Guided first-run lessons on small boards; null outside the tutorial.
+let lesson=null,lessonTimer
 try{
  const stored=JSON.parse(localStorage.getItem('zt:drills')||'[]')
  if(Array.isArray(stored))drills=stored.filter(d=>Number.isInteger(d?.index)&&Array.isArray(d.cells)&&levels[d.index]?.length===d.cells.length&&d.cells.every(v=>Number.isInteger(v)&&v>=0&&v<=512)&&d.cells.filter(Boolean).length>1&&d.cells.reduce((x,y)=>x+y,0)===levels[d.index].reduce((x,y)=>x+y,0)&&solve(d.cells)).slice(0,30)
@@ -54,28 +56,31 @@ $('feedback').onchange=()=>{
 $('alarm').onclick=()=>$('undo').onclick()
 function showDrillCount(){
  const countVisible=feedback!==0||finished||start===null
- $('practice').textContent=review?tr('Zurück zum Spiel','Back to game'):countVisible&&drills.length?tr('Fehlertraining · '+drills.length,'Mistake practice · '+drills.length):tr('Fehlertraining','Mistake practice')
- $('practice').dataset.active=review||(countVisible&&drills.length)?'yes':'no'
+ $('practice').textContent=lesson!==null?tr('Tutorial beenden','End tutorial'):review?tr('Zurück zum Spiel','Back to game'):countVisible&&drills.length?tr('Fehlertraining · '+drills.length,'Mistake practice · '+drills.length):tr('Fehlertraining','Mistake practice')
+ $('practice').dataset.active=lesson!==null||review||(countVisible&&drills.length)?'yes':'no'
 }
 function updateDrills(){
  showDrillCount()
  try{localStorage.setItem('zt:drills',JSON.stringify(drills))}catch{}
 }
+function pauseGame(){
+ if(!paused)paused={index,a,historyList,start,elapsed,assisted,finished,record,first,recordKey,deadAt,required,memo}
+}
 function beginReview(d){
- if(!paused)paused={index,a,historyList,start,elapsed,assisted,finished,record,first,round,sprint,recordKey,deadAt,required,memo}
+ pauseGame()
  review=d
- sprint=false
  load(d.index)
 }
 function resumeGame(){
  if(!paused)return
  const p=paused
  review=paused=null
- ;({index,a,historyList,start,elapsed,assisted,finished,record,first,round,sprint,recordKey,deadAt,required,memo}=p)
+ ;({index,a,historyList,start,elapsed,assisted,finished,record,first,recordKey,deadAt,required,memo}=p)
  selected=-1
  renderBoard()
 }
 $('practice').onclick=()=>{
+ if(lesson!==null)return endLesson()
  if(review)return resumeGame()
  if(!drills.length)return dialog(tr('Fehlertraining','Mistake practice'),tr('Sobald ein Zug die Lösung unmöglich macht, merkt sich das Spiel die Stellung davor. Hier kannst du sie erneut lösen. Bis zu 30 Stellungen bleiben in diesem Browser gespeichert.','When a move makes the puzzle unsolvable, the previous position is saved. You can try it again here. Up to 30 positions are stored in this browser.'))
  if(start!==null){
@@ -90,36 +95,30 @@ $('practice').onclick=()=>{
  }else beginReview(drills[0])
 }
 function offset(i,d){return i-i%100+(i%100+100+d)%100}
-function load(i,continuing=false){
- index=i
- if(!continuing){
-  first=i
-  round=1
-  if(!review)save('index',i)
-  start=null
-  elapsed=0
-  assisted=false
- }
+function load(i){
+ index=first=i
+ if(!review&&lesson===null)save('index',i)
+ start=null
+ elapsed=0
+ assisted=false
  memo=new Map()
- a=(review?review.cells:levels[i]).slice()
+ a=(lesson!==null?lessons[lesson].cells:review?review.cells:levels[i]).slice()
  required=a.filter(Boolean).length-1
  deadAt=-1
  historyList=[]
  selected=-1
  finished=false
- recordKey=(sprint?'sprint3:':'best')+first
+ recordKey='best'+first
  record=read(recordKey)
  renderBoard()
 }
 function renderBoard(){
  const i=index
- $('game').dataset.review=review?'yes':'no'
+ $('game').dataset.review=review||lesson!==null?'yes':'no'
+ $('game').dataset.lesson=lesson!==null?'yes':'no'
+ $('modes').dataset.training=ui(lesson!==null?'tutorial':'training')
  updateDrills()
- $('solo').setAttribute('aria-pressed',!sprint)
- $('sprint').setAttribute('aria-pressed',sprint)
- $('round').textContent=sprint?tr('Runde '+round+' / 3','Round '+round+' / 3'):tr('Einzelspiel','Solo')
- $('reset').title=sprint?tr('Gesamten Sprint neu starten','Restart the entire sprint'):tr('Rätsel neu starten','Restart puzzle')
- $('again').textContent=sprint?tr('Sprint wiederholen','Replay sprint'):tr('Erneut spielen','Play again')
+ $('reset').title=tr('Rätsel neu starten','Restart puzzle')
 
  $('bestLabel').textContent=review?tr('Offen','Remaining'):tr('Bestzeit','Best time')
  $('best').textContent=review?drills.length:record?fmt(record):'–'
@@ -138,9 +137,9 @@ function dialog(title,body,win=false){
  modal.querySelector('p').textContent=body
  const ok=modal.querySelector('.primary')
  $('again').onclick=()=>{modal.close();load(first)}
- $('again').textContent=sprint?tr('Sprint wiederholen','Replay sprint'):tr('Erneut spielen','Play again')
- ok.textContent=win?(sprint?tr('Nächster Sprint','Next sprint'):tr('Nächstes Rätsel','Next puzzle')):tr('Los geht’s','Continue')
- ok.onclick=()=>{modal.close();if(win)step(sprint?3:1)}
+ $('again').textContent=tr('Erneut spielen','Play again')
+ ok.textContent=win?tr('Nächstes Rätsel','Next puzzle'):ui('letsGo')
+ ok.onclick=()=>{modal.close();if(win)step(1)}
  $('again').hidden=!win
  $('again').style.display=win?'flex':'none'
  modal.showModal()
@@ -150,8 +149,9 @@ function draw(last=[]){
  clearPointers()
  const steps=required-a.filter(Boolean).length+1
  const fraction=steps/required
- $('fill').style.width=100*(round-1+fraction)/(sprint?3:1)+'%'
- if(!sprint)$('round').textContent=tr(steps+' / '+required+' Züge',steps+' / '+required+' moves')
+ $('fill').style.width=100*(lesson!==null?(lesson+(finished?1:0))/lessons.length:fraction)+'%'
+ $('round').textContent=tr(steps+' / '+required+' Züge',steps+' / '+required+' moves')
+ if(lesson!==null)$('round').textContent=tr('Schritt ','Step ')+(lesson+1)+' / '+lessons.length
  if(review)$('round').textContent=Math.sqrt(a.length)+' × '+Math.sqrt(a.length)+tr(' · Rätsel '+(index%100+1),' · Puzzle '+(index%100+1))
  board.replaceChildren()
  a.forEach((v,i)=>{
@@ -199,6 +199,11 @@ function draw(last=[]){
   }
   return
  }
+ if(lesson!==null){
+  const l=lessons[lesson]
+  note.textContent=finished?l.done():l.text()
+  return
+ }
  if(review){
   note.textContent=finished?tr('Training beendet.','Practice complete.'):assisted?tr('Mit Tipp · Stellung bleibt zum Üben gespeichert.','Hint used · position stays in practice.'):tr('Löse die Stellung ohne Tipp, um sie abzuschließen.','Solve without a hint to complete this position.')
   return
@@ -226,16 +231,23 @@ function commit(next,moves){
  selected=-1
  finished=a.filter(Boolean).length===1
  const newlyBlocked=!finished&&deadAt<0&&!solve(a,memo)
- pulse(finished&&(!sprint||round===3)?'win':newlyBlocked&&feedback?'blocked':'move')
+ pulse(finished?'win':newlyBlocked&&feedback?'blocked':'move')
  if(newlyBlocked){
   deadAt=historyList.length-1
-  if(!review){
+  if(!review&&lesson===null){
    const cells=historyList[deadAt]
    drills=[{index,cells},...drills.filter(d=>d.cells.join()!==cells.join())].slice(0,30)
    updateDrills()
   }
  }
  if(finished){
+  if(lesson!==null){
+   start=null
+   draw(destinations)
+   const step=lesson
+   lessonTimer=setTimeout(()=>{if(lesson===step)nextLesson()},1400)
+   return
+  }
   if(review){
    tick()
    start=null
@@ -251,16 +263,11 @@ function commit(next,moves){
    $('again').onclick=()=>{modal.close();resumeGame()}
    return
   }
-  if(sprint&&round<3){
-   round++
-   load(offset(index,1),true)
-   return
-  }
   tick()
   start=null
   const better=!assisted&&(!record||elapsed<record)
   if(better){record=elapsed;save(recordKey,elapsed);$('best').textContent=fmt(elapsed)}
-  dialog(better?tr('Neue Bestzeit!','New best time!'):tr('Geschafft!','Solved!'),(sprint?tr('Drei Rätsel','Three puzzles'):a[j])+tr(' in ',' in ')+fmt(elapsed)+tr(' · '+round*required+' Züge.',' · '+round*required+' moves.')+(assisted?tr(' Übungsrunde mit Tipp, ohne Bestzeit.',' Practice run with a hint, no best time.'):''),true)
+  dialog(better?tr('Neue Bestzeit!','New best time!'):tr('Geschafft!','Solved!'),a[j]+tr(' in ',' in ')+fmt(elapsed)+tr(' · '+required+' Züge.',' · '+required+' moves.')+(assisted?tr(' Übungsrunde mit Tipp, ohne Bestzeit.',' Practice run with a hint, no best time.'):''),true)
  }
  draw(destinations)
 }
@@ -387,23 +394,74 @@ $('next').onclick=()=>step(1)
 for(const [size,id] of ['three','four','five'].entries()){
  $(id).onclick=()=>{if(Math.floor(first/100)!==size)load(size*100+first%100)}
 }
-$('solo').onclick=()=>{if(sprint){sprint=false;load(first)}}
-$('sprint').onclick=()=>{if(!sprint){sprint=true;load(first)}}
-$('help').onclick=()=>dialog(ui('help'),tr(
- 'Ziehe zwei gleiche Zahlen direkt nebeneinander oder übereinander zusammen. Mit Einmal-Tippen genügt bei genau einem gleichen Nachbarn ein Tipp auf die Quelle. Bei mehreren Nachbarn oder ausgeschalteter Funktion tippst du danach das Ziel an. Zwei Finger können gleichzeitig zwei getrennte Paare verschmelzen. Leere Felder bleiben leer. Schaffe eine einzige Kachel! Die Zeit läuft ab dem ersten gültigen Zug. Zurück lässt die Uhr weiterlaufen. Mit Tipp zählt die Runde nur zum Üben. Im 3er-Sprint folgen drei Rätsel ohne Pause. Neustart beginnt die ganze Serie von vorn. In den Einstellungen wählst du Fehlerfeedback: Aus, Warnung oder Lernen. Der Lernmodus markiert Quelle, Ziel und betroffene Zahlen. Tippe auf die Warnung, um den Fehler zurückzunehmen. Im Fehlertraining übst du gespeicherte Stellungen. Bestzeiten und Einstellungen bleiben in diesem Browser.',
- 'Merge two equal horizontal or vertical neighbors. With single-tap merges, tap the source once when it has exactly one matching neighbor. With more than one neighbor or single-tap disabled, tap the destination next. Two fingers can merge two separate pairs at once. Empty cells stay empty. Finish with one tile! The timer starts on your first valid move. Undo keeps it running. Using a hint makes the run practice-only. A sprint consists of three puzzles without a break. Restart resets the whole sprint. In Settings choose error feedback: Off, Warning or Learn. Learn highlights the source, destination and affected tiles. Tap the warning to undo the mistake. Mistake practice lets you retry saved positions. Best times and settings stay in this browser.'
- )+(motor?tr(' Vibration meldet gültige Züge kurz, ungültige doppelt, Sackgassen lang und den Abschluss dreifach.',' Vibration signals valid moves with one pulse, invalid moves with two, dead ends with a long pulse and completion with three. '):''))
+const rules=$('rules')
+$('help').onclick=()=>{
+ cancelPointers()
+ rules.showModal()
+}
+$('rules-close').onclick=$('rules-done').onclick=()=>rules.close()
+$('tutorial-start').onclick=()=>{
+ rules.close()
+ beginLesson()
+}
+// Three short lessons: merging, direction and choosing a destination.
+const lessons=[
+ {cells:[0,0,0,0,2,2,0,0,0],
+  text:()=>quick?tr('Gleiche Nachbarn verschmelzen. Tippe eine 2 an.','Equal neighbors merge. Tap a 2.'):tr('Gleiche Nachbarn verschmelzen. Tippe eine 2 und dann die andere an – oder ziehe sie aufeinander.','Equal neighbors merge. Tap one 2, then the other – or drag one onto the other.'),
+  done:()=>tr('✓ Das Ziel verdoppelt sich, die Quelle wird leer.','✓ The destination doubles, the source becomes empty.')},
+ {cells:[2,2,4,0,0,8,0,0,0],
+  text:()=>tr('Schaffe eine einzige Kachel. Achtung: Die Richtung zählt!','Make a single tile. Careful: direction matters!'),
+  done:()=>tr('✓ Eine Kachel – gelöst!','✓ One tile – solved!')},
+ {cells:[0,0,0,2,2,0,2,2,0],
+  text:()=>tr('Mehrere Partner? Tippe die Zahl und dann ihr Ziel an – oder ziehe sie hin.','Several partners? Tap the number, then its destination – or drag it there.'),
+  done:()=>tr('✓ Perfekt!','✓ Perfect!')}
+]
+function beginLesson(step=0){
+ clearTimeout(lessonTimer)
+ if(lesson===null){
+  pauseGame()
+  if(paused.start!==null)paused.elapsed=performance.now()-paused.start
+  review=null
+  // Learn mode shows why a wrong direction blocks the board.
+  feedback=2
+ }
+ lesson=step
+ load(0)
+}
+function nextLesson(){
+ if(lesson+1<lessons.length)return beginLesson(lesson+1)
+ endLesson()
+ dialog(tr('Bereit!','Ready!'),tr('Zurück nimmt Züge zurück, Tipp zeigt den nächsten Zug. Die Regeln findest du jederzeit unter ?.','Undo takes back moves, Hint shows the next one. The rules are always available under ?.'))
+}
+function endLesson(){
+ if(lesson===null)return
+ clearTimeout(lessonTimer)
+ lesson=null
+ feedback=Number($('feedback').value)
+ resumeGame()
+ if(start!==null)start=performance.now()-elapsed
+}
+function offerTutorial(){
+ save('tutorial',1)
+ dialog(tr('Willkommen bei SumFuse!','Welcome to SumFuse!'),tr('Lust auf ein kurzes Tutorial? Drei Mini-Rätsel, unter einer Minute.','Fancy a quick tutorial? Three mini puzzles, under a minute.'))
+ const ok=modal.querySelector('.primary')
+ ok.textContent=tr('Tutorial starten','Start tutorial')
+ ok.onclick=()=>{modal.close();beginLesson()}
+ $('again').hidden=false
+ $('again').style.display='flex'
+ $('again').textContent=tr('Überspringen','Skip')
+ $('again').onclick=()=>modal.close()
+}
 function openGame(){
+ endLesson()
  if(review)resumeGame()
  const hash=location.hash
- sprint=hash==='#sprint'
- load(hash==='#5'?200:sprint?0:levels[read('index')]?read('index'):0)
- if(hash==='#5'||sprint)try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+ load(hash==='#5'?200:levels[read('index')]?read('index'):0)
+ if(hash==='#5'||hash==='#sprint')try{history.replaceState(null,'',location.pathname+location.search)}catch{}
 }
 function refreshLanguage(){
  language=languageFor(languagePreference,browserLanguages())
  translateStatic()
- $('modes').dataset.training=ui('training')
  if(a){selected=-1;renderBoard()}
 }
 $('language').value=languagePreference
@@ -419,5 +477,9 @@ $('settings-open').onclick=()=>{
 }
 $('settings-close').onclick=$('settings-done').onclick=()=>$('settings').close()
 window.onhashchange=openGame
+// Offer the tutorial once to new players; returning players already have a saved puzzle.
+let newcomer=false
+try{newcomer=localStorage.getItem('zt:tutorial')==null&&localStorage.getItem('zt:index')==null}catch{}
 refreshLanguage()
 openGame()
+if(newcomer)offerTutorial()

@@ -18,7 +18,8 @@ Verschmelze zwei gleiche, waagerecht oder senkrecht benachbarte Zahlen. Die Zahl
 ## Funktionen
 
 - 300 eigenständig generierte Rätsel, je 100 mit 3 × 3, 4 × 4 und 5 × 5 Kacheln.
-- Einzelspiel auf Zeit und 3er-Sprints mit getrennten Bestzeiten.
+- Einzelne Rätsel auf Zeit mit Bestzeit pro Rätsel – spiele so viele, wie du magst.
+- Kurzes interaktives Tutorial beim ersten Start (überspringbar, jederzeit über ? wiederholbar) und eine kompakte, bebilderte Regelübersicht.
 - Optionale sofortige Sackgassenwarnungen und visualisierte Erklärungen der Fehlerursache.
 - Fehlertraining mit bis zu 30 lösbaren Stellungen unmittelbar vor einer Sackgasse.
 - Rückgängig, Neustart und Tipps. Mit Tipp zählt die Runde nicht für die Bestzeit.
@@ -52,7 +53,8 @@ Nach Änderungen an den Quellen neu bauen und testen:
 ```sh
 python3 build.py
 node test.cjs
-node sprint.cjs
+node practice.cjs
+node tutorial.cjs
 node feedback.cjs
 node multitouch.cjs
 node haptics.cjs
