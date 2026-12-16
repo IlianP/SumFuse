@@ -1,16 +1,17 @@
-// Generates the catalogue after the 300 classic puzzles from generate.py:
-// 100 puzzles each on 6 × 6 and 7 × 7, then the experimental lab sets. Usage:
-//   node generate.cjs          rewrite levels.json (classic part is kept)
+// Generates the whole catalogue: 100 puzzles on 3 × 3, 300 on each board size
+// from 4 × 4 to 7 × 7, then the experimental lab sets. Usage:
+//   node generate.cjs          rewrite levels.json
 //   node generate.cjs --sort   only reorder levels.json by difficulty
 //   node generate.cjs --stats  print difficulty figures per collection
 // Every collection and lab group is ordered from easy to hard.
 // Puzzles are built backwards from a single tile, so every one is solvable.
+// No puzzle is a turned or mirrored copy of another.
 const fs=require('node:fs')
 const navigator={languages:['de']},LEVELS=JSON.parse(fs.readFileSync(__dirname+'/levels.json','utf8'))
 // The engine's functions (solve, merge, components, canPair, legalMoves) are
 // declared in this scope by eval; its constants are handed over explicitly.
-eval(fs.readFileSync(__dirname+'/i18n.js','utf8')+'\n'+fs.readFileSync(__dirname+'/game.js','utf8')+'\nglobalThis.engine={neighbors,collections}')
-const {neighbors,collections}=engine
+eval(fs.readFileSync(__dirname+'/i18n.js','utf8')+'\n'+fs.readFileSync(__dirname+'/game.js','utf8')+'\nglobalThis.engine={neighbors,collections,DEMO}')
+const {neighbors,collections,DEMO}=engine
 
 function random(seed){
  return ()=>{
@@ -70,6 +71,26 @@ function anchored(n,total,rand,exponent){
  if(a)a[at]=total/2
  return a
 }
+// Turns a square board by 90° clockwise, the given number of times.
+function rotate(a,turns){
+ const n=Math.sqrt(a.length)
+ for(let t=0;t<turns;t++){
+  const b=new Array(a.length)
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)b[c*n+n-1-r]=a[r*n+c]
+  a=b
+ }
+ return a.slice()
+}
+// The same key for all eight turned and mirrored copies of a board.
+function key(a){
+ const n=Math.sqrt(a.length),mirror=b=>b.map((_,i)=>b[Math.floor(i/n)*n+n-1-i%n])
+ let best=null
+ for(const b of [a,mirror(a)])for(let t=0;t<4;t++){
+  const k=rotate(b,t).join()
+  if(best===null||k<best)best=k
+ }
+ return best
+}
 function connectedMask(mask){
  const adj=neighbors[mask.length],start=mask.indexOf(1),seen=new Set([start])
  for(const k of seen)for(const j of adj[k])if(mask[j]&&!seen.has(j))seen.add(j)
@@ -128,12 +149,12 @@ function hardest(make,count,rand,seen){
  let best=null
  for(let k=0;k<count;k++){
   const a=make()
-  if(!a||seen.has(a.join()))continue
+  if(!a||seen.has(key(a)))continue
   const d=difficulty(a,16,Math.floor(rand()*1e9))
   const score=d.chance-d.deep/4
   if(!best||score<best.score)best={a,score}
  }
- seen.add(best.a.join())
+ seen.add(key(best.a))
  return best.a
 }
 
@@ -160,24 +181,43 @@ function sortByDifficulty(levels){
  return out
 }
 
+// The two-finger demo (link #5) has to be playable from the start, so it
+// moves to the end of the first 5 × 5 stage if sorting put it later.
+function keepDemo(levels){
+ const c=collections.find(c=>c.size===5),at=levels.findIndex(a=>a.join()===DEMO),last=c.start+c.stage-1
+ if(at>last)levels.splice(last,0,...levels.splice(at,1))
+ return levels
+}
+
 function build(){
- const classic=LEVELS.slice(0,300),seen=new Set(classic.map(a=>a.join()))
- const out=classic.slice(),rand=random(2026)
+ const out=[],seen=new Set(),rand=random(2026)
  const balanced=()=>.1+.9*rand()
  const distinct=(a,k)=>a&&new Set(a.filter(Boolean)).size>=k?a:null
- // 6 × 6: the classic recipe, one size up.
- for(let k=0;k<100;k++){
-  for(;;){
-   const a=distinct(carve(full(6),1024,rand,balanced),5)
-   if(a&&!seen.has(a.join())){seen.add(a.join());out.push(a);break}
+ // Neighbors with equal numbers, counted from both sides.
+ const twins=a=>a.reduce((s,v,i)=>s+neighbors[a.length][i].filter(j=>a[j]===v).length,0)
+ // One recipe per size: the target doubles with each size, larger boards need
+ // more distinct numbers, small ones a cap on ready-made pairs.
+ const sizes=[[3,128,4,10],[4,256,4,14],[5,512,4,20],[6,1024,5,Infinity],[7,2048,6,Infinity]]
+ for(const [n,total,values,cap] of sizes){
+  const c=collections.find(c=>c.size===n)
+  // Small boards are often trivial: draw a larger pool and keep the hardest.
+  // 3 × 3 has only about 350 distinct boards, half of them trivial, so it
+  // keeps the 100 hardest of all it finds.
+  const pool=c.count*({3:3,4:2}[n]||1),drawn=[]
+  // The two-finger demo board is part of the 5 × 5 set.
+  if(n===5){const a=DEMO.split(',').map(Number);seen.add(key(a));drawn.push(a)}
+  for(let tries=0;drawn.length<pool;){
+   if(++tries>pool*2000){
+    if(drawn.length<c.count)throw Error(n+' × '+n+': only '+drawn.length+' distinct puzzles')
+    break
+   }
+   const a=distinct(carve(full(n),total,rand,balanced),values)
+   if(!a||twins(a)>cap||seen.has(key(a)))continue
+   seen.add(key(a));drawn.push(a)
   }
- }
- // 7 × 7: same recipe again.
- for(let k=0;k<100;k++){
-  for(;;){
-   const a=distinct(carve(full(7),2048,rand,balanced),6)
-   if(a&&!seen.has(a.join())){seen.add(a.join());out.push(a);break}
-  }
+  if(pool>c.count)out.push(...drawn.map(a=>({a,g:grade(a)})).sort((x,y)=>y.g-x.g).slice(0,c.count).map(x=>x.a))
+  else out.push(...drawn)
+  process.stderr.write(n+' × '+n+'\n')
  }
  const lab=collections.find(c=>c.id==='lab')
  const recipes={
@@ -212,7 +252,7 @@ function stats(levels){
 
 if(process.argv.includes('--stats'))stats(LEVELS)
 else{
- const levels=sortByDifficulty(process.argv.includes('--sort')?LEVELS:build())
+ const levels=keepDemo(sortByDifficulty(process.argv.includes('--sort')?LEVELS:build()))
  fs.writeFileSync(__dirname+'/levels.json',JSON.stringify(levels)+'\n')
  console.log('levels',levels.length)
 }

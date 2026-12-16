@@ -2,9 +2,10 @@ const navigator={languages:['de-DE']}
 const assert=require('node:assert/strict')
 const LEVELS=require('./levels.json')
 eval(require('fs').readFileSync('i18n.js','utf8')+'\n'+require('fs').readFileSync('game.js','utf8')+`
-// Fixed boards the checks rely on, found by content since the catalogue is sorted by difficulty.
-const board_=cells=>{const i=levels.findIndex(a=>a.join()===cells);if(i<0)throw Error('missing board '+cells);return i}
-const B0=board_('64,2,2,32,4,2,16,4,2'),B19=board_('8,16,64,4,8,8,4,8,8'),B200=board_('8,8,16,8,8,8,8,16,32,16,4,16,64,128,32,2,8,32,16,64,2,4,4,4,4')
+// Fixed 3 × 3 boards the checks rely on, placed at the start of the catalogue
+// (it is regenerated and sorted by difficulty); the 5 × 5 one is the two-finger demo.
+const board_=(cells,at)=>{levels[at]=cells.split(',').map(Number);return at}
+const B0=board_('64,2,2,32,4,2,16,4,2',0),B19=board_('8,16,64,4,8,8,4,8,8',1),B200=demo
 assert(!pair(levels[B0],3,7))
 assert(!pair([1,1,1,1],1,2))
 assert(!pair([1,0,1,0,0,0,0,0,0],0,2))

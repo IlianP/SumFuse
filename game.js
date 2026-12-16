@@ -2,11 +2,11 @@ const levels=LEVELS
 // Collections in catalogue order. Best times are stored per catalogue index,
 // so new collections are only ever appended.
 const collections=[
- {id:'3',size:3,count:100},
- {id:'4',size:4,count:100},
- {id:'5',size:5,count:100},
- {id:'6',size:6,count:100},
- {id:'7',size:7,count:100},
+ {id:'3',size:3,count:100,stage:100},
+ {id:'4',size:4,count:300,stage:100},
+ {id:'5',size:5,count:300,stage:100},
+ {id:'6',size:6,count:300,stage:100},
+ {id:'7',size:7,count:300,stage:100},
  // The lab stays last so that new experimental groups can be appended.
  {id:'lab',count:100,groups:[['shapes',20],['gaps',20],['cascade',20],['traps',20],['anchor',20]]}
 ]
@@ -14,25 +14,14 @@ const collections=[
  let start=0
  for(const c of collections){c.start=start;start+=c.count}
 }
-// Turned copies: index + t*TURN is catalogue puzzle index turned by t × 90°.
-const TURN=100000
+// The 5 × 5 board that shows the two-finger move (link #5): its bottom row
+// holds four 4s whose outer two pairs can be merged at once.
+const DEMO='8,8,16,8,8,8,8,16,32,16,4,16,64,128,32,2,8,32,16,64,2,4,4,4,4'
+const demo=levels.findIndex(a=>a.join()===DEMO)
 function collectionOf(i){
- const k=i%TURN
- return collections.find(c=>k>=c.start&&k<c.start+c.count)||collections[0]
+ return collections.find(c=>i>=c.start&&i<c.start+c.count)||collections[0]
 }
-function rotate(a,turns){
- const n=Math.sqrt(a.length)
- for(let t=0;t<turns;t++){
-  const b=new Array(a.length)
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++)b[c*n+n-1-r]=a[r*n+c]
-  a=b
- }
- return a.slice()
-}
-function puzzle(i){
- const base=levels[i%TURN],turns=Math.floor(i/TURN)
- return base&&turns<4?rotate(base,turns):undefined
-}
+function puzzle(i){return levels[i]}
 function pair(a,i,j){
  const n=Math.sqrt(a.length)
  return !!a[i]&&a[i]===a[j]&&Math.abs(i%n-j%n)+Math.abs(Math.floor(i/n)-Math.floor(j/n))===1

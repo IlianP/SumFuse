@@ -12,13 +12,14 @@ function el(id){return nodes[id]??=element()}
 const document={getElementById:el,createElement:element},window={},location={hash:''},setInterval=()=>{}
 const localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k),key:k=>[...storage.keys()][k],get length(){return storage.size}}
 eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+fs.readFileSync('app.js','utf8')+`
-// Fixed boards the checks rely on, found by content since the catalogue is sorted by difficulty.
-const board_=cells=>{const i=levels.findIndex(a=>a.join()===cells);if(i<0)throw Error('missing board '+cells);return i}
 assert(!storage.has('zt:best5')&&!storage.has('zt:solved')&&storage.get('zt:last3')!=='7'&&storage.get('zt:index')!=='5')
 assert.equal(storage.get('zt:language'),'de')
-assert.equal(storage.get('zt:catalogue'),'2')
+assert.equal(storage.get('zt:catalogue'),'3')
 assert(outdated('zt:best12')&&outdated('zt:solved3')&&outdated('zt:lastlab')&&!outdated('zt:feedback')&&!outdated('zt:catalogue'))
-const B0=board_('64,2,2,32,4,2,16,4,2'),B19=board_('8,16,64,4,8,8,4,8,8'),B200=board_('8,8,16,8,8,8,8,16,32,16,4,16,64,128,32,2,8,32,16,64,2,4,4,4,4')
+// Fixed 3 × 3 boards the checks rely on, placed at the start of the catalogue
+// (it is regenerated and sorted by difficulty); the 5 × 5 one is the two-finger demo.
+const board_=(cells,at)=>{levels[at]=cells.split(',').map(Number);return at}
+const B0=board_('64,2,2,32,4,2,16,4,2',0),B19=board_('8,16,64,4,8,8,4,8,8',1),B200=demo
 const play=()=>{while(!finished)move(...solve(a,memo))}
 const menu=()=>{el('size').onclick();return el('size-menu').children}
 const tabs=()=>el('level-tabs').children
@@ -43,16 +44,16 @@ assert.equal(items[0].getAttribute('aria-checked'),'true')
 assert.equal(el('size-menu').hidden,false)
 items[3].onclick()
 assert.equal(el('size-menu').hidden,true)
-assert.equal(index,300)
+assert.equal(index,collections[3].start)
 assert.equal(a.length,36)
 assert.match(el('size').innerHTML,/<b>6<\\/b>/)
 el('next').onclick()
-assert.equal(index,301)
-// Back on 3 × 3 the last puzzle played there returns, not puzzle 301 of another size.
+assert.equal(index,collections[3].start+1)
+// Back on 3 × 3 the last puzzle played there returns, not the puzzle of another size.
 menu()[0].onclick()
 assert.equal(index,2)
 menu()[3].onclick()
-assert.equal(index,301)
+assert.equal(index,collections[3].start+1)
 // The overview opens on the current collection and marks progress.
 menu()[0].onclick()
 el('label').onclick()
@@ -102,28 +103,29 @@ el('hint').onclick()
 assert.match(note.textContent,/^Tipp · 2 nach links ←\\nMit der anderen 2/)
 assert.equal(note.dataset.explain,'yes')
 // Practice positions from big boards survive a reload.
-drills=[{index:300,cells:levels[300].slice()}]
+const six=collections[3].start
+drills=[{index:six,cells:levels[six].slice()}]
 updateDrills()
-assert.equal(JSON.parse(storage.get('zt:drills'))[0].index,300)
-// Solving all 100 puzzles of a size reveals them again, turned by 90°.
-assert.deepEqual(rotate([1,2,3,4,5,6,7,8,9],1),[7,4,1,8,5,2,9,6,3])
-assert.deepEqual(rotate(levels[7],4),levels[7])
+assert.equal(JSON.parse(storage.get('zt:drills'))[0].index,six)
+// Solving all 100 puzzles of a stage opens the next, harder 100; 3 × 3 has one stage.
+assert.equal(visible(collections[0]),100)
 load(0)
 const four=collections[1]
-assert.equal(turns(four),1)
+assert.equal(stages(four),1)
+assert.equal(visible(four),100)
 for(let i=four.start;i<four.start+99;i++)markSolved(i,1)
 load(four.start+99)
 assert.equal(firstOpen(four),four.start+99)
 el('nerd-toggle').onclick()
 let t=0;performance.now=()=>t
 while(!finished){t+=1500;move(...solve(a,memo))}
-assert.equal(turns(four),2)
+assert.equal(stages(four),2)
 assert(el('p').textContent.includes(' · 1,5 s/Zug.'))
-assert.match(el('p').textContent,/Neu freigeschaltet: Rätsel 101–200/)
+assert.match(el('p').textContent,/Neu freigeschaltet: Rätsel 101–200 – eine Stufe schwerer/)
 el('.primary').onclick()
-assert.equal(index,four.start+TURN)
+assert.equal(index,four.start+100)
 assert.equal(el('label').textContent,'Rätsel 101')
-assert.deepEqual(a,rotate(levels[four.start],1))
+assert.deepEqual(a,levels[four.start+100])
 el('prev').onclick()
 assert.equal(index,four.start+99)
 el('label').onclick()

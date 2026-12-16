@@ -40,9 +40,9 @@ let first=0,recordKey,memo
 let drills=[],review=null,paused=null,deadAt=-1,required=0
 // Guided first-run lessons on small boards; null outside the tutorial.
 let lesson=null,lessonTimer
-// Catalogue 2 sorts every collection from easy to hard. Progress, best times and
+// Catalogue 3: 300 puzzles per size, sorted from easy to hard. Progress, best times and
 // practice positions of an older catalogue point at other puzzles, so they go.
-const CATALOGUE='2',outdated=key=>/^zt:(solved\d?|best\d+|last\w+|index|drills)$/.test(key)
+const CATALOGUE='3',outdated=key=>/^zt:(solved\d?|best\d+|last\w+|index|drills)$/.test(key)
 try{
  if(localStorage.getItem('zt:catalogue')!==CATALOGUE){
   const keys=[]
@@ -67,25 +67,26 @@ $('feedback').onchange=()=>{
 $('alarm').onclick=()=>$('undo').onclick()
 // Progress per catalogue index and turn: 0 open, 1 solved with a hint,
 // 2 solved alone. A stored best time always counts as solved alone.
-const progressKey=t=>'zt:solved'+(t||'')
-const progress=[0,1,2,3].map(t=>{try{return localStorage.getItem(progressKey(t))||''}catch{return ''}})
-function solvedState(i){return read('best'+i)?2:Number(progress[Math.floor(i/TURN)][i%TURN])||0}
+let progress=''
+try{progress=localStorage.getItem('zt:solved')||''}catch{}
+function solvedState(i){return read('best'+i)?2:Number(progress[i])||0}
 function markSolved(i,state){
  if(solvedState(i)>=state)return
- const t=Math.floor(i/TURN),k=i%TURN,p=progress[t].padEnd(levels.length,'0')
- progress[t]=p.slice(0,k)+state+p.slice(k+1)
- try{localStorage.setItem(progressKey(t),progress[t])}catch{}
+ const p=progress.padEnd(levels.length,'0')
+ progress=p.slice(0,i)+state+p.slice(i+1)
+ try{localStorage.setItem('zt:solved',progress)}catch{}
 }
-// Each size shows its 100 puzzles turned by 90° once all of them are solved,
-// and so on up to three turns: puzzle 101 is puzzle 1 turned once.
-function turns(c){
- if(!c.size)return 1
+// A size shows its puzzles in stages of 100, from easy to hard: the next
+// stage opens once every puzzle of the previous ones is solved.
+function stages(c){
+ if(!c.stage)return 1
  let t=1
- while(t<4&&Array.from({length:c.count},(_,k)=>c.start+k+(t-1)*TURN).every(solvedState))t++
+ while(t<c.count/c.stage&&Array.from({length:t*c.stage},(_,k)=>c.start+k).every(solvedState))t++
  return t
 }
-function position(i){return Math.floor(i/TURN)*collectionOf(i).count+i%TURN-collectionOf(i).start}
-function atPosition(c,p){return c.start+p%c.count+Math.floor(p/c.count)*TURN}
+function visible(c){return c.stage?stages(c)*c.stage:c.count}
+function position(i){return i-collectionOf(i).start}
+function atPosition(c,p){return c.start+p}
 let nerd=!!read('nerd')
 function setNerd(value){
  nerd=value
@@ -154,7 +155,7 @@ $('practice').onclick=()=>{
  }else beginReview(drills[0])
 }
 function offset(i,d){
- const c=collectionOf(i),total=c.count*turns(c)
+ const c=collectionOf(i),total=visible(c)
  return atPosition(c,((position(i)+d)%total+total)%total)
 }
 function levelName(i){
@@ -310,7 +311,7 @@ function draw(last=[]){
   note.textContent=finished?tr('Training beendet.','Practice complete.'):assisted?tr('Mit Tipp · Stellung bleibt zum Üben gespeichert.','Hint used · position stays in practice.'):tr('Löse die Stellung ohne Tipp, um sie abzuschließen.','Solve without a hint to complete this position.')
   return
  }
- note.textContent=finished?tr('Gelöst! Weiter mit dem Pfeil oben.','Solved! Use the arrow above to continue.'):assisted?tr('Übungsrunde · ohne Bestzeit','Practice run · no best time'):historyList.length?tr('Noch '+(a.filter(Boolean).length-1)+' Züge bis zum Ziel.','Moves remaining: '+(a.filter(Boolean).length-1)+'.'):index===200?tr('Zwei Finger · Tippe unten die äußeren der vier 4er gleichzeitig an.','Two fingers · tap the outer two of the four 4s at the bottom together.'):quick?tr('Ein Ziel? Einmal tippen. Bei mehreren das Ziel wählen.','One destination? Tap once. If several are possible, choose one.'):tr('Ziehe gleiche Nachbarn aufeinander oder tippe sie an.','Drag matching neighbors together or tap them.')
+ note.textContent=finished?tr('Gelöst! Weiter mit dem Pfeil oben.','Solved! Use the arrow above to continue.'):assisted?tr('Übungsrunde · ohne Bestzeit','Practice run · no best time'):historyList.length?tr('Noch '+(a.filter(Boolean).length-1)+' Züge bis zum Ziel.','Moves remaining: '+(a.filter(Boolean).length-1)+'.'):index===demo?tr('Zwei Finger · Tippe unten die äußeren der vier 4er gleichzeitig an.','Two fingers · tap the outer two of the four 4s at the bottom together.'):quick?tr('Ein Ziel? Einmal tippen. Bei mehreren das Ziel wählen.','One destination? Tap once. If several are possible, choose one.'):tr('Ziehe gleiche Nachbarn aufeinander oder tippe sie an.','Drag matching neighbors together or tap them.')
 }
 function select(i,target){
  selected=i
@@ -367,12 +368,13 @@ function commit(next,moves){
   }
   tick()
   start=null
-  const c=collectionOf(first),layers=turns(c)
+  const c=collectionOf(first),layers=stages(c)
   markSolved(first,assisted?1:2)
   const better=!assisted&&(!record||elapsed<record)
   if(better){record=elapsed;save(recordKey,elapsed);$('best').textContent=fmt(elapsed)}
   const pace=nerd&&historyList.length>1?tr(' · '+seconds(elapsed/(historyList.length-1))+' s/Zug',' · '+seconds(elapsed/(historyList.length-1))+' s/move'):''
-  const unlocked=turns(c)>layers?tr(' 🎉 Neu freigeschaltet: Rätsel '+(layers*c.count+1)+'–'+(layers+1)*c.count+' – alle noch einmal, um '+90*layers+'° gedreht.',' 🎉 Unlocked: puzzles '+(layers*c.count+1)+'–'+(layers+1)*c.count+' – all of them again, turned by '+90*layers+'°.'):''
+  const range=layers*c.stage+1+'–'+(layers+1)*c.stage
+  const unlocked=stages(c)>layers?tr(' 🎉 Neu freigeschaltet: Rätsel '+range+' – eine Stufe schwerer.',' 🎉 Unlocked: puzzles '+range+' – one step harder.'):''
   dialog(better?tr('Neue Bestzeit!','New best time!'):tr('Geschafft!','Solved!'),a[j]+tr(' in ',' in ')+fmt(elapsed)+tr(' · '+historyList.length+' Züge',' · '+historyList.length+' moves')+pace+'.'+(assisted?tr(' Übungsrunde mit Tipp, ohne Bestzeit.',' Practice run with a hint, no best time.'):'')+unlocked,true)
  }
  draw(destinations)
@@ -507,13 +509,13 @@ $('next').onclick=()=>step(1)
 // Switching collections returns to the puzzle last played there, or else
 // to the first one not solved yet.
 function firstOpen(c){
- for(let p=0;p<c.count*turns(c);p++)if(!solvedState(atPosition(c,p)))return atPosition(c,p)
+ for(let p=0;p<visible(c);p++)if(!solvedState(atPosition(c,p)))return atPosition(c,p)
  return -1
 }
 function openCollection(c){
  if(collectionOf(first)===c)return
  const last=read('last'+c.id)-1
- load(last>=0&&collectionOf(last)===c&&position(last)<c.count*turns(c)?last:firstOpen(c)<0?c.start:firstOpen(c))
+ load(last>=0&&collectionOf(last)===c&&position(last)<visible(c)?last:firstOpen(c)<0?c.start:firstOpen(c))
 }
 const sizeMenu=$('size-menu')
 function closeSizes(){
@@ -560,7 +562,7 @@ function renderLevels(){
  const tabs=$('level-tabs'),list=$('level-list')
  tabs.replaceChildren()
  for(const c of collections){
-  const b=document.createElement('button'),done=countSolved(c),total=c.count*turns(c)
+  const b=document.createElement('button'),done=countSolved(c),total=visible(c)
   b.className='level-tab'
   b.setAttribute('role','tab')
   b.setAttribute('aria-selected',c===shown)
@@ -569,7 +571,7 @@ function renderLevels(){
   b.onclick=()=>{shown=c;renderLevels()}
   tabs.append(b)
  }
- const layers=turns(shown),total=shown.count*layers,done=countSolved(shown)
+ const layers=stages(shown),total=visible(shown),done=countSolved(shown)
  let hinted=0,sum=0,timed=0
  for(let p=0;p<total;p++){
   const i=atPosition(shown,p)
@@ -585,9 +587,9 @@ function renderLevels(){
   intro.textContent=ui('labIntro')
   list.append(intro)
  }
- // Lab groups, or one section per unlocked turn of a size.
+ // Lab groups, or one section per unlocked stage of a size.
  const sections=shown.groups?shown.groups.map(([group,count])=>[ui(group),ui(group+'Note'),count]):
-  Array.from({length:layers},(_,t)=>[layers>1?tr('Rätsel ','Puzzles ')+(t*shown.count+1)+'–'+(t+1)*shown.count:null,t?tr('Um '+90*t+'° gedreht.','Turned by '+90*t+'°.'):null,shown.count])
+  Array.from({length:layers},(_,t)=>[layers>1?tr('Rätsel ','Puzzles ')+(t*shown.stage+1)+'–'+(t+1)*shown.stage:null,t?tr('Schwerer als die Stufe davor.','Harder than the stage before.'):null,shown.stage])
  let p=0
  for(const [title,note,count] of sections){
   const ids=Array.from({length:count},(_,k)=>atPosition(shown,p+k))
@@ -616,7 +618,7 @@ function renderLevels(){
 }
 function countSolved(c){
  let done=0
- for(let p=0;p<c.count*turns(c);p++)if(solvedState(atPosition(c,p)))done++
+ for(let p=0;p<visible(c);p++)if(solvedState(atPosition(c,p)))done++
  return done
 }
 $('label').onclick=()=>{
@@ -751,7 +753,7 @@ function openGame(){
  endLesson()
  if(review)resumeGame()
  const hash=location.hash
- load(hash==='#5'?200:puzzle(read('index'))?read('index'):0)
+ load(hash==='#5'&&demo>=0?demo:puzzle(read('index'))?read('index'):0)
  if(hash==='#5'||hash==='#sprint')try{history.replaceState(null,'',location.pathname+location.search)}catch{}
 }
 function refreshLanguage(){

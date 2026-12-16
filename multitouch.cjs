@@ -8,9 +8,10 @@ function el(id){return nodes[id]??=element()}
 const document={getElementById:el,createElement:element,elementFromPoint:x=>el('board').children[x]},window={},location={hash:'#5'},setInterval=()=>{}
 const localStorage={getItem:()=>null,setItem(){}}
 eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+fs.readFileSync('app.js','utf8')+`
-// Fixed boards the checks rely on, found by content since the catalogue is sorted by difficulty.
-const board_=cells=>{const i=levels.findIndex(a=>a.join()===cells);if(i<0)throw Error('missing board '+cells);return i}
-const B0=board_('64,2,2,32,4,2,16,4,2'),B19=board_('8,16,64,4,8,8,4,8,8'),B200=board_('8,8,16,8,8,8,8,16,32,16,4,16,64,128,32,2,8,32,16,64,2,4,4,4,4')
+// Fixed 3 × 3 boards the checks rely on, placed at the start of the catalogue
+// (it is regenerated and sorted by difficulty); the 5 × 5 one is the two-finger demo.
+const board_=(cells,at)=>{levels[at]=cells.split(',').map(Number);return at}
+const B0=board_('64,2,2,32,4,2,16,4,2',0),B19=board_('8,16,64,4,8,8,4,8,8',1),B200=demo
 const event=(id,i,time=0)=>({pointerType:'touch',pointerId:id,clientX:i,clientY:0,target:board.children[i],button:0,timeStamp:time})
 function down(id,i,t){board.onpointerdown(event(id,i,t))}
 function up(id,i){

@@ -7,9 +7,10 @@ const document={getElementById:el,createElement:element},window={},location={has
 const localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
 const LEVELS=require('./levels.json')
 eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+fs.readFileSync('app.js','utf8')+`
-// Fixed boards the checks rely on, found by content since the catalogue is sorted by difficulty.
-const board_=cells=>{const i=levels.findIndex(a=>a.join()===cells);if(i<0)throw Error('missing board '+cells);return i}
-const B0=board_('64,2,2,32,4,2,16,4,2'),B19=board_('8,16,64,4,8,8,4,8,8'),B200=board_('8,8,16,8,8,8,8,16,32,16,4,16,64,128,32,2,8,32,16,64,2,4,4,4,4')
+// Fixed 3 × 3 boards the checks rely on, placed at the start of the catalogue
+// (it is regenerated and sorted by difficulty); the 5 × 5 one is the two-finger demo.
+const board_=(cells,at)=>{levels[at]=cells.split(',').map(Number);return at}
+const B0=board_('64,2,2,32,4,2,16,4,2',0),B19=board_('8,16,64,4,8,8,4,8,8',1),B200=demo
 function finishBoard(){
  let original=index
  while(!finished&&index===original){
@@ -86,7 +87,7 @@ assert.equal(a[1],4)
 assert.equal(read('manual'),1)
 $('quick').onclick()
 assert.equal(read('manual'),0)
-for(let base of [0,100,200]){
+for(let base of collections.slice(0,3).map(c=>c.start)){
  load(base+99)
  $('hint').onclick()
  finishBoard()

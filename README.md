@@ -17,7 +17,7 @@ Merge two equal, horizontally or vertically adjacent numbers. The destination do
 
 ## Features
 
-- 600 generated puzzles: 100 each on 3 × 3 up to 7 × 7 boards, plus 100 experimental lab puzzles in five types (shapes, gaps, cascades, traps, anchor). Every set runs from easy to hard by a measured difficulty. Solve all 100 of a size to unlock them again, turned by 90° – up to 400 per size.
+- 1,400 generated puzzles: 100 on 3 × 3, 300 each on 4 × 4 up to 7 × 7, plus 100 experimental lab puzzles in five types (shapes, gaps, cascades, traps, anchor). Every set runs from easy to hard by a measured difficulty. Larger sizes open in stages of 100: solve all of a stage to unlock the next, harder one. No puzzle is a turned or mirrored copy of another.
 - Individual timed puzzles with a personal best per puzzle – play as many as you like.
 - A compact board-size button and a puzzle overview (tap the puzzle number) showing which puzzles you solved on your own or with a hint. Each size remembers the puzzle you last played.
 - A short interactive tutorial on first launch (skippable, replayable from ?) and a compact illustrated rules overview.
@@ -48,7 +48,7 @@ Open the generated `SumFuse.html` in a browser. The standalone file needs no web
 - `game.js`: game rules, solver and explanations
 - `app.js`: interface, controls, timing and persistence
 - `i18n.js`: English/German localization
-- `levels.json`: puzzle catalogue. `generate.py` creates the 300 classic puzzles, `generate.cjs` appends 6 × 6, 7 × 7 and the lab sets and sorts every set from easy to hard (`--sort` only reorders, `--stats` prints difficulty figures per set). Difficulty: how unlikely a careful autopilot (smallest numbers first, avoids obvious dead ends) gets through, plus the share of steps with a hidden trap
+- `levels.json`: puzzle catalogue. `generate.cjs` creates every puzzle and sorts each set from easy to hard; 3 × 3 has only about 350 distinct boards, half of them trivial, so it keeps the 100 hardest (`--sort` only reorders, `--stats` prints difficulty figures per set). Difficulty: how unlikely a careful autopilot (smallest numbers first, avoids obvious dead ends) gets through, plus the share of steps with a hidden trap
 - `build.py`: embeds sources and favicon into `SumFuse.html` and `worker.mjs`
 
 Rebuild after editing the sources, then run:

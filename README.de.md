@@ -17,7 +17,7 @@ Verschmelze zwei gleiche, waagerecht oder senkrecht benachbarte Zahlen. Die Zahl
 
 ## Funktionen
 
-- 600 generierte Rätsel: je 100 mit 3 × 3 bis 7 × 7 Kacheln, dazu 100 experimentelle Labor-Rätsel in fünf Arten (Formen, Lücken, Kaskaden, Fallen, Anker). Jedes Set geht nach gemessener Schwierigkeit von leicht nach schwer. Wer alle 100 einer Größe löst, schaltet sie um 90° gedreht erneut frei – bis zu 400 je Größe.
+- 1.400 generierte Rätsel: 100 auf 3 × 3, je 300 auf 4 × 4 bis 7 × 7, dazu 100 experimentelle Labor-Rätsel in fünf Arten (Formen, Lücken, Kaskaden, Fallen, Anker). Jedes Set geht nach gemessener Schwierigkeit von leicht nach schwer. Größere Bretter öffnen sich in Stufen zu je 100: Wer eine Stufe ganz löst, schaltet die nächste, schwerere frei. Kein Rätsel ist eine gedrehte oder gespiegelte Kopie eines anderen.
 - Einzelne Rätsel auf Zeit mit Bestzeit pro Rätsel – spiele so viele, wie du magst.
 - Kompakter Knopf für die Brettgröße und eine Rätselübersicht (Rätselnummer antippen), die zeigt, welche Rätsel du allein oder mit Tipp gelöst hast. Jede Größe merkt sich das zuletzt gespielte Rätsel.
 - Kurzes interaktives Tutorial beim ersten Start (überspringbar, jederzeit über ? wiederholbar) und eine kompakte, bebilderte Regelübersicht.
@@ -48,7 +48,7 @@ python3 build.py
 - `game.js`: Spiellogik, Solver und Fehlererklärungen
 - `app.js`: Bedienung, Zeitmessung und lokaler Speicher
 - `i18n.js`: Übersetzungen
-- `levels.json`: Rätselkatalog. `generate.py` erzeugt die 300 klassischen Rätsel, `generate.cjs` hängt 6 × 6, 7 × 7 und die Labor-Sets an und sortiert jedes Set von leicht nach schwer (`--sort` sortiert nur um, `--stats` zeigt Schwierigkeitskennzahlen je Set). Schwierigkeit: wie unwahrscheinlich ein vorsichtiger Autopilot (kleinste Zahlen zuerst, offensichtliche Sackgassen meiden) durchkommt, plus der Anteil der Schritte mit versteckter Falle
+- `levels.json`: Rätselkatalog. `generate.cjs` erzeugt alle Rätsel und sortiert jedes Set von leicht nach schwer; 3 × 3 hat nur etwa 350 verschiedene Bretter, davon die Hälfte trivial, und behält deshalb die 100 schwersten (`--sort` sortiert nur um, `--stats` zeigt Schwierigkeitskennzahlen je Set). Schwierigkeit: wie unwahrscheinlich ein vorsichtiger Autopilot (kleinste Zahlen zuerst, offensichtliche Sackgassen meiden) durchkommt, plus der Anteil der Schritte mit versteckter Falle
 - `build.py`: erzeugt `SumFuse.html` und `worker.mjs` einschließlich Favicon
 
 Nach Änderungen an den Quellen neu bauen und testen:
