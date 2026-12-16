@@ -11,6 +11,8 @@ with sync_playwright() as p:
   print(t.evaluate('[document.body.scrollWidth,document.body.scrollHeight]'))
   if w==390:t.screenshot(path='/tmp/view.png')
   tile=lambda i:t.locator('.tile').nth(i)
+  # The checks below play this board; the catalogue is sorted by difficulty, so find it by content.
+  t.evaluate("load(levels.findIndex(a=>a.join()==='64,2,2,32,4,2,16,4,2'))")
   tile(1).tap()
   assert 'Sackgasse' in t.locator('#cause').inner_text()
   t.locator('#undo').tap()
@@ -41,7 +43,7 @@ with sync_playwright() as p:
   assert t.locator('.level-grid button').count()==100
   t.locator('.level-grid button').nth(2).tap()
   assert t.locator('#label').inner_text()=='Formen 3'
-  assert t.locator('.tile.void').count()==4
+  assert t.locator('.tile.void').count()==t.evaluate('puzzle(index).filter(v=>!v).length')>0
   t.locator('#size').tap()
   t.locator('#size-menu button').nth(3).tap()
   assert t.locator('.tile').count()==36

@@ -2,10 +2,13 @@ const navigator={languages:['de-DE']}
 const assert=require('node:assert/strict')
 const LEVELS=require('./levels.json')
 eval(require('fs').readFileSync('i18n.js','utf8')+'\n'+require('fs').readFileSync('game.js','utf8')+`
-assert(!pair(levels[0],3,7))
+// Fixed boards the checks rely on, found by content since the catalogue is sorted by difficulty.
+const board_=cells=>{const i=levels.findIndex(a=>a.join()===cells);if(i<0)throw Error('missing board '+cells);return i}
+const B0=board_('64,2,2,32,4,2,16,4,2'),B19=board_('8,16,64,4,8,8,4,8,8'),B200=board_('8,8,16,8,8,8,8,16,32,16,4,16,64,128,32,2,8,32,16,64,2,4,4,4,4')
+assert(!pair(levels[B0],3,7))
 assert(!pair([1,1,1,1],1,2))
 assert(!pair([1,0,1,0,0,0,0,0,0],0,2))
-assert(!solve(merge(levels[0],1,2)))
+assert(!solve(merge(levels[B0],1,2)))
 // Collections cover the catalogue without gaps; sized ones are full boards.
 const last=collections.at(-1)
 assert.equal(last.start+last.count,levels.length)
@@ -37,7 +40,7 @@ for(let a of levels){
  assert(a.includes(goal))
 }
 // Learn-mode hints name the partner, the direction and the dead ends.
-const start=levels[0],memo=new Map(),hint=solve(start,memo)
+const start=levels[B0],memo=new Map(),hint=solve(start,memo)
 const text=explainHint(start,hint,memo)
 assert.match(text,/Mit der anderen 2/)
 assert.match(text,/Andersherum/)

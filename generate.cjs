@@ -1,7 +1,9 @@
 // Generates the catalogue after the 300 classic puzzles from generate.py:
 // 100 puzzles each on 6 × 6 and 7 × 7, then the experimental lab sets. Usage:
 //   node generate.cjs          rewrite levels.json (classic part is kept)
+//   node generate.cjs --sort   only reorder levels.json by difficulty
 //   node generate.cjs --stats  print difficulty figures per collection
+// Every collection and lab group is ordered from easy to hard.
 // Puzzles are built backwards from a single tile, so every one is solvable.
 const fs=require('node:fs')
 const navigator={languages:['de']},LEVELS=JSON.parse(fs.readFileSync(__dirname+'/levels.json','utf8'))
@@ -135,6 +137,29 @@ function hardest(make,count,rand,seen){
  return best.a
 }
 
+// One number per puzzle: how unlikely the careful autopilot gets through
+// (natural log, capped at a millionth) plus the share of steps with a hidden trap.
+function grade(level){
+ const d=difficulty(level,48,7)
+ return -Math.log(Math.max(d.chance,1e-6))+8*d.deep
+}
+// Sorts each collection and lab group from easy to hard; ties keep their order.
+function sortByDifficulty(levels){
+ const out=levels.slice()
+ for(const c of collections){
+  let at=c.start
+  for(const [,count] of c.groups||[[c.id,c.count]]){
+   const part=out.slice(at,at+count).map((a,k)=>({a,k,g:grade(a)}))
+   part.sort((x,y)=>x.g-y.g||x.k-y.k)
+   part.forEach((p,k)=>out[at+k]=p.a)
+   at+=count
+   process.stderr.write('.')
+  }
+ }
+ process.stderr.write('\n')
+ return out
+}
+
 function build(){
  const classic=LEVELS.slice(0,300),seen=new Set(classic.map(a=>a.join()))
  const out=classic.slice(),rand=random(2026)
@@ -187,7 +212,7 @@ function stats(levels){
 
 if(process.argv.includes('--stats'))stats(LEVELS)
 else{
- const levels=build()
+ const levels=sortByDifficulty(process.argv.includes('--sort')?LEVELS:build())
  fs.writeFileSync(__dirname+'/levels.json',JSON.stringify(levels)+'\n')
  console.log('levels',levels.length)
 }

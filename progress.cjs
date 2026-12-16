@@ -1,6 +1,7 @@
 const navigator={languages:['de-DE']}
 const assert=require('node:assert/strict'),fs=require('node:fs'),LEVELS=require('./levels.json')
-const nodes={},storage=new Map([['zt:tutorial','1']])
+// Saved before the easy-to-hard order: progress goes, settings stay.
+const nodes={},storage=new Map([['zt:tutorial','1'],['zt:best5','4000'],['zt:solved','2102'],['zt:last3','7'],['zt:index','5'],['zt:drills','[]'],['zt:language','de']])
 function element(){
  return {children:[],dataset:{},attrs:{},style:{setProperty(){}},classList:{toggle(){}},
   setAttribute(k,v){this.attrs[k]=String(v)},getAttribute(k){return this.attrs[k]},removeAttribute(k){delete this.attrs[k]},
@@ -9,8 +10,15 @@ function element(){
 }
 function el(id){return nodes[id]??=element()}
 const document={getElementById:el,createElement:element},window={},location={hash:''},setInterval=()=>{}
-const localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,String(v))}
+const localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k),key:k=>[...storage.keys()][k],get length(){return storage.size}}
 eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+fs.readFileSync('app.js','utf8')+`
+// Fixed boards the checks rely on, found by content since the catalogue is sorted by difficulty.
+const board_=cells=>{const i=levels.findIndex(a=>a.join()===cells);if(i<0)throw Error('missing board '+cells);return i}
+assert(!storage.has('zt:best5')&&!storage.has('zt:solved')&&storage.get('zt:last3')!=='7'&&storage.get('zt:index')!=='5')
+assert.equal(storage.get('zt:language'),'de')
+assert.equal(storage.get('zt:catalogue'),'2')
+assert(outdated('zt:best12')&&outdated('zt:solved3')&&outdated('zt:lastlab')&&!outdated('zt:feedback')&&!outdated('zt:catalogue'))
+const B0=board_('64,2,2,32,4,2,16,4,2'),B19=board_('8,16,64,4,8,8,4,8,8'),B200=board_('8,8,16,8,8,8,8,16,32,16,4,16,64,128,32,2,8,32,16,64,2,4,4,4,4')
 const play=()=>{while(!finished)move(...solve(a,memo))}
 const menu=()=>{el('size').onclick();return el('size-menu').children}
 const tabs=()=>el('level-tabs').children
@@ -86,7 +94,7 @@ assert.equal(el('nerd').textContent,moves+' möglich · '+safe+' lösbar')
 el('nerd-toggle').onclick()
 assert.equal(el('nerd').textContent,'')
 // Learn-mode hints explain the move; warning mode keeps them short.
-load(0)
+load(B0)
 el('hint').onclick()
 assert.equal(note.textContent,'Tipp · 2 nach links ←')
 el('feedback').value='2';el('feedback').onchange()

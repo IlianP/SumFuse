@@ -40,6 +40,17 @@ let first=0,recordKey,memo
 let drills=[],review=null,paused=null,deadAt=-1,required=0
 // Guided first-run lessons on small boards; null outside the tutorial.
 let lesson=null,lessonTimer
+// Catalogue 2 sorts every collection from easy to hard. Progress, best times and
+// practice positions of an older catalogue point at other puzzles, so they go.
+const CATALOGUE='2',outdated=key=>/^zt:(solved\d?|best\d+|last\w+|index|drills)$/.test(key)
+try{
+ if(localStorage.getItem('zt:catalogue')!==CATALOGUE){
+  const keys=[]
+  for(let k=0;k<localStorage.length;k++)keys.push(localStorage.key(k))
+  for(const key of keys)if(outdated(key))localStorage.removeItem(key)
+  localStorage.setItem('zt:catalogue',CATALOGUE)
+ }
+}catch{}
 try{
  const stored=JSON.parse(localStorage.getItem('zt:drills')||'[]')
  if(Array.isArray(stored))drills=stored.filter(d=>Number.isInteger(d?.index)&&Array.isArray(d.cells)&&puzzle(d.index)?.length===d.cells.length&&d.cells.every(v=>Number.isInteger(v)&&v>=0&&v<=puzzle(d.index).reduce((x,y)=>x+y,0))&&d.cells.filter(Boolean).length>1&&d.cells.reduce((x,y)=>x+y,0)===puzzle(d.index).reduce((x,y)=>x+y,0)&&solve(d.cells)).slice(0,30)
@@ -621,7 +632,7 @@ $('levels-close').onclick=()=>overview.close()
 function savedGame(){
  const data={}
  try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);if(key.startsWith('zt:'))data[key]=localStorage.getItem(key)}}catch{}
- return {app:'SumFuse',version:1,data}
+ return {app:'SumFuse',version:2,data}
 }
 function mergeSave(current,incoming){
  const out={...current}
@@ -667,9 +678,14 @@ $('import-file').onchange=async()=>{
  try{incoming=JSON.parse(await file.text())}catch{}
  $('settings').close()
  if(incoming?.app!=='SumFuse'||typeof incoming.data!=='object')return dialog(ui('saveGame'),tr('Diese Datei ist kein SumFuse-Spielstand.','This file is not a SumFuse saved game.'))
- const merged=mergeSave(savedGame().data,incoming.data)
+ // A save from before the easy-to-hard order only brings its settings along.
+ const data={...incoming.data},older=data['zt:catalogue']!==CATALOGUE
+ if(older)for(const key of Object.keys(data))if(outdated(key))delete data[key]
+ const merged=mergeSave(savedGame().data,data)
  try{for(const [key,value] of Object.entries(merged))localStorage.setItem(key,value)}catch{}
- dialog(tr('Spielstand eingelesen','Saved game loaded'),tr('Fortschritt und Bestzeiten sind zusammengeführt. Das Spiel lädt neu.','Progress and best times have been merged. The game will reload.'))
+ dialog(tr('Spielstand eingelesen','Saved game loaded'),older
+  ?tr('Die Datei stammt aus der Zeit vor der neuen Rätselreihenfolge: Übernommen sind nur die Einstellungen. Das Spiel lädt neu.','This file predates the new puzzle order, so only the settings were taken over. The game will reload.')
+  :tr('Fortschritt und Bestzeiten sind zusammengeführt. Das Spiel lädt neu.','Progress and best times have been merged. The game will reload.'))
  modal.querySelector('.primary').onclick=()=>location.reload()
 }
 const rules=$('rules')
