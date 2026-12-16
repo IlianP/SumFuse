@@ -6,6 +6,8 @@ with sync_playwright() as p:
   t=b.new_page(viewport=dict(width=w,height=h),has_touch=True,locale="de-DE")
   t.on('pageerror',lambda e: print(e))
   t.goto(Path('SumFuse.html').resolve().as_uri())
+  assert t.locator('#modal').is_visible()
+  t.locator('#again').click()
   print(t.evaluate('[document.body.scrollWidth,document.body.scrollHeight]'))
   if w==390:t.screenshot(path='/tmp/view.png')
   tile=lambda i:t.locator('.tile').nth(i)

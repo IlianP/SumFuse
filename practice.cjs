@@ -1,9 +1,9 @@
 const navigator={languages:['de-DE']}
 const assert=require('node:assert/strict'),fs=require('node:fs')
-const nodes={},storage=new Map()
+const nodes={},storage=new Map([['zt:tutorial','1']])
 function element(){return {children:[],dataset:{},style:{setProperty(){}},classList:{toggle(){}},setAttribute(){},replaceChildren(){this.children=[]},append(b){this.children.push(b)},querySelector:el,showModal(){},close(){}}}
 function el(id){return nodes[id]??=element()}
-const document={getElementById:el,createElement:element},window={},location={hash:'#sprint'},setInterval=()=>{}
+const document={getElementById:el,createElement:element},window={},location={hash:''},setInterval=()=>{}
 const localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
 const LEVELS=require('./levels.json')
 eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+fs.readFileSync('app.js','utf8')+`
@@ -14,7 +14,7 @@ function finishBoard(){
   tap(i);if(selected===i)tap(j)
  }
 }
-assert(sprint&&quick)
+assert(quick)
 tap(1)
 assert.equal(deadAt,0)
 assert.equal(el('cause').textContent,'Sackgasse')
@@ -59,7 +59,7 @@ el('.primary').onclick()
 finishBoard()
 assert.equal(drills.length,0)
 el('.primary').onclick()
-assert(sprint&&!review)
+assert(!review)
 assert.equal(start,clock)
 assert.deepEqual(a,saved)
 assert.equal(historyList.length,1)
@@ -84,28 +84,19 @@ $('quick').onclick()
 assert.equal(read('manual'),0)
 for(let base of [0,100,200]){
  load(base+99)
- finishBoard()
- assert.equal(index,base)
- assert.equal(round,2)
  $('hint').onclick()
- finishBoard()
  finishBoard()
  assert(finished&&assisted)
  assert.equal(read(recordKey),0)
  $('reset').onclick()
- assert.equal(round,1)
  assert.equal(index,base+99)
+ assert(!assisted)
  finishBoard()
- const t=start
- finishBoard()
- assert.equal(t,start)
- finishBoard()
- assert(finished&&read(recordKey)>0)
- assert.equal(read('best'+first),0)
- $('solo').onclick()
- finishBoard()
- assert(read('best'+first)>0)
- $('sprint').onclick()
+ assert(finished&&read('best'+(base+99))>0)
+ assert.equal(el('.primary').textContent,'Nächstes Rätsel')
+ el('.primary').onclick()
+ assert.equal(index,base)
+ assert.equal(read('index'),base)
 }
 let worst=0
 for(const level of levels.slice(200)){
@@ -113,5 +104,5 @@ for(const level of levels.slice(200)){
  solve(level)
  worst=Math.max(worst,performance.now()-now)
 }
-console.log('Sprint OK, worst initial solve (ms)',worst)
+console.log('Practice and records OK, worst initial solve (ms)',worst)
 `)
