@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f6ef">
+<title>SumFuse · Zahlenrätsel</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAEoElEQVR4nO3bMW4TQRiGYQdRcAMkOjgFHW0uQw8ngJ7LpKXjFNAhUaVL6EJlBRwZ787OzM7u9zxtpPV49L87trK+ur+7fThAqGdrLwDWJACiCYBoAiCaAIgmAKIJgGgCIJoAiCYAogmAaM97vMiLL597vExzv99/WHsJk3389WPtJVTx6eXrpte/avkw3F4G/9TIIexl8E+1CqFJAHsd/FMjhbDXwT9VO4SqAaQM/qk1Q0gZ/FO1Qqj2JTh1+A+H9d576vAfDvXee5UAkof/qPceJA//UY09WByA4X/Uay8M/6Ole7EoAMP/VOs9MfxPLdkT/wgjWnEA7v7ntdobd//zSvfGCUC0ogDc/S+rvUfu/peV7JETgGizA3D3n67WXrn7Tzd3r5wARBMA0QRANAEQTQBEEwDRBEA0ARBNAEQTANEEQDQBEE0ARBMA0QRANAEQTQBEEwDRBEA0ARBNAEQTANEEQDQBEE0ARBMA0QRANAEQTQBEEwDRBEA0ARBNAEQTANEEQDQBEE0ARBMA0QRANAEQTQBEEwDRBEA0ARBNAEQTANEEQDQBEE0ARJsdwO/3H1qsY5dq7dWnl6+rXCfB3L1yAhCtKACnwGW198gpcFnJHjkBiFYcgFPgvFZ74xQ4r3RvnABEWxSAU+Cp1nviFHhqyZ4sPgFE8KjXXojg0dK9qPIRSAT990AEdfag2neA5AjWeu/JEdR671f3d7cPVa70lxdfPte+5JBGiv7jrx9rL6GL2tE3CeBoryGMNPin9hpCq9OuaQBHewlh5ME/tZcQWn/M6xIAjMo/wogmAKIJgGgCIJoAiCYAogmAaAIgmgCIJgCiCYBoAiCaAIgmAKIJgGgCINrzHi/y5vq6x8uwQ99vbppev+kvwgw+tbQKoUkABp9WaodQNQCDTy+1Qqj2Jdjw01OteasSgOFnDTXmbnEAhp81LZ2/RQEYfkawZA79I4xoxQG4+zOS0nl0AhCtKAB3f0ZUMpdOAKLNDsDdn5HNnU8nANG6PA7Nv35+/Xb2b6/eve24EpwAnf1v+Kf8nboE0NHU4RZBPwLoZO5Qi6APAXRQOswiaE8ARBMA0QRANAEQTQBEEwDRBEA0ARBNAEQTANEEQDS/ByjQ8xmdua/l9wTzOAFmGv0BtdHXNxoBzLCV4drKOkcggIm2NlRbW+9aBDDBVodpq+vuSQBEEwDRBEA0ARBNAEQTANEEMMFWHy/Y6rp7EsBEWxumra13LQKYYStDtZV1jkAAM40+XKOvbzQehy4wd8iWPJJgoNtyAhBNAEQTANEEQDQBEE0ARBMA0QRANAEQTQBEEwDRBNBB6fM8ngNqTwCdzB1mw9+HADqaOtSGvx8BdHZpuA1/X34PsAJDPo7ZJ8D3m5sW64Aq5s6nj0BEKwrAKcCISubSCUC04gCcAoykdB6dAERbFIBTgBEsmcPFJ4AIWNPS+avyEUgErKHG3FX7DiACeqo1b1f3d7cPVa70lzfX17UvCYfDof6NtkkAR0KgllafMJoGcCQESrX+aN0lABiVf4QRTQBEEwDRBEA0ARBNAEQTANEEQDQBEE0ARPsD5go081XSDC0AAAAASUVORK5CYII=">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f6ef;color:#143a33;font:16px system-ui,sans-serif;min-height:100svh;display:grid;place-items:center}
+main{width:min(92vw,460px,max(320px,100svh - 385px));padding:18px 0}
+header,nav,section,footer,.row,button,h1{display:flex;align-items:center;justify-content:space-between}
+button{color:inherit;background:transparent;font:inherit;font-weight:650;cursor:pointer;border:none;justify-content:center;gap:7px;min-height:42px;padding:0 10px;border-radius:14px;touch-action:manipulation}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible{outline:3px solid #d65326;outline-offset:2px}
+button:active:not(:disabled){transform:scale(.97)}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:28px;letter-spacing:-1.3px;gap:10px;margin:0}
+h1 svg{width:39px;height:39px;stroke:none}
+#help{border:1px solid #ccd4ca;border-radius:50%;width:42px}
+nav{margin:23px 0 19px;font-size:15px}
+.row{gap:2px}
+#sizes{background:#e6e9df;border-radius:15px;padding:4px}
+#sizes button{min-height:35px;padding:0 14px;border-radius:11px}
+[aria-pressed=true],.primary{background:#153f35;color:white}
+#label{min-width:80px;text-align:center;font-weight:700}
+section{padding:0 5px 13px}
+section div:last-child{text-align:right}
+small{display:block;color:#567168;font-weight:650;font-size:13px;margin-bottom:3px}
+strong{font-variant-numeric:tabular-nums;font-size:23px;letter-spacing:-.7px}
+#board{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);aspect-ratio:1;gap:2%;padding:2.4%;background:#193e37;border-radius:6%;touch-action:none;user-select:none;-webkit-user-select:none;container-type:inline-size;box-shadow:0 5px 0 #102e29}
+.tile{border-radius:15%;font-size:calc(35cqw / var(--n));font-weight:750;letter-spacing:-.045em;background:var(--color,#31544b);color:#152f2c;min-height:0;padding:0;box-shadow:inset 0 -4px #0001;touch-action:none}
+.tile[data-v="0"]{box-shadow:inset 0 3px #0001;opacity:1}
+[data-v="1"]{--color:#c3b4ff}[data-v="2"]{--color:#92cbff}[data-v="4"]{--color:#70dfce}[data-v="8"]{--color:#b6eb94}[data-v="16"]{--color:#ffe17a}[data-v="32"]{--color:#ffb36b}[data-v="64"]{--color:#ff8977}[data-v="128"]{--color:#ffa8cb}[data-v="256"]{--color:#f5e4bd}
+.chosen{box-shadow:inset 0 0 0 5px white;transform:scale(.94)}
+.target{outline:3px dashed #153f35;outline-offset:-8px}
+.pop{animation:pop .21s ease-out}
+@keyframes pop{50%{transform:scale(1.09)}}
+#note{display:grid;place-items:center;text-align:center;min-height:57px;font-size:14px;font-weight:550;margin:5px 0 0}
+footer{gap:8px}
+footer button{flex:1;background:white;border:1px solid #d6ddd4;min-height:48px;font-size:14px;padding:0 4px}
+footer #hint{background:#ffdf80;border-color:#efcf71}
+dialog{background:#fffef8;color:inherit;width:min(90vw,365px);border:0;border-radius:24px;padding:26px;line-height:1.55}
+dialog::backdrop{background:#092e29a8}
+h2{margin:0;letter-spacing:-.7px}
+dialog button{width:100%;margin-top:8px}
+@media(max-height:700px){main{padding:8px 0}nav{margin:9px 0}#note{min-height:44px}section{padding-bottom:7px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+#sizes button{padding:0 10px}
+nav{margin:14px 0 8px}
+#modes{justify-content:flex-start;gap:4px;font-size:14px}
+#modes button{min-height:36px;border-radius:20px;padding:0 13px}
+#modes [aria-pressed=true]{background:#ffdf80;color:#143a33}
+#round{margin-left:auto;font-size:13px;font-weight:650}
+#meter{margin:10px 0 12px;height:5px;border-radius:8px;background:#dfe4dc;overflow:hidden}
+#fill{height:100%;background:#128471;transition:width .15s}
+[data-v="512"]{--color:#ffdc6f}
+@media(max-width:410px){
+ #sizes button{padding:0 6px;font-size:14px}
+ #label{min-width:68px;font-size:14px}
+ #next,#prev{padding:0 7px}
+ #modes button{padding:0 9px}
+}
+@media(max-width:350px){#sizes button{padding:0 4px}#next,#prev{padding:0 4px}#round{font-size:11px}}
+@media(max-height:700px){nav{margin:5px 0}#meter{margin:6px 0}#note{font-size:13px}main{width:min(94vw,max(280px,100svh - 315px))}}
+
+@media(max-width:395px),(max-height:700px){h1{font-size:24px;gap:6px}h1 svg{width:32px}}
+#practice{margin:6px auto 0;color:#255b51;font-size:14px;min-height:38px;gap:8px}
+#practice:before{content:'↺';font-size:20px}
+#practice[data-active="yes"]{background:#dcece3;padding:0 16px}
+#game[data-review="yes"] nav,#game[data-review="yes"] #modes button{display:none}
+#game[data-review="yes"] #modes{margin-top:14px}
+#game[data-review="yes"] #round{margin:auto;font-size:15px}
+#game[data-review="yes"] #modes:before{content:attr(data-training);border-radius:16px;background:#ffdf80;padding:7px 12px}
+#note[data-stuck="yes"]{color:#953a22}
+#undo[data-stuck="yes"]{background:#ffdfcf;border-color:#eeac90}
+main{width:min(92vw,460px,max(300px,100svh - 424px))}
+@media(max-height:740px){main{width:min(92vw,max(270px,100svh - 365px));padding:6px 0}#practice{margin-top:3px;min-height:34px}}
+
+#practice{margin:8px auto 0}
+#metrics{position:relative}
+#alarm{display:none;position:absolute;inset:0 0 9px;width:100%;background:#a82d21;color:white;justify-content:space-between;font-size:16px;line-height:1.15;padding:0 12px}
+#cause:before{content:'!';display:inline-grid;place-items:center;border:2px solid currentColor;width:19px;height:19px;border-radius:50%;margin-right:7px}
+#repair{font-size:13px;border-bottom:1px solid}
+#game[data-alert=yes] section{visibility:hidden}
+#game[data-alert=yes] #alarm{display:flex}
+#game[data-alert=yes] #board{outline:4px solid #bf3525;background:#6c2922;box-shadow:0 0 0 8px #f7c9b9;animation:signal .3s ease-out}
+@keyframes signal{from{outline-width:9px}to{outline-width:4px}}
+#board .marked{outline:3px solid #a91612;outline-offset:-5px;box-shadow:inset 0 0 0 7px #fff9ee}
+#board .source:after{content:attr(data-arrow);color:#fff3df;font-size:1.15em;line-height:1}
+#board .destination{position:relative}
+#board .destination:after{position:absolute;content:'';width:14%;height:14%;top:9%;right:9%;border-radius:50%;background:#a91612;border:2px solid #fff9ee}
+#note[data-stuck=yes]{padding:7px 3px 4px;line-height:1.3}
+@media(max-width:370px),(max-height:740px){#options label{font-size:0;gap:0}#practice{font-size:12px}#alarm{font-size:14px;padding:0 7px}#repair{font-size:12px}}
+
+#header-actions{display:flex;align-items:center;gap:6px}
+#settings-open{border:1px solid #ccd4ca;border-radius:50%;width:42px}
+#settings{width:min(92vw,410px);max-height:90svh;overflow:auto;padding:20px}
+#settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#settings-head h2{font-size:23px}
+#settings-close{width:40px;margin:0;padding:0;border-radius:50%;background:#eef1e8}
+.setting{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-top:1px solid #e2e8de}
+.setting-title{font-size:16px;font-weight:700}
+.setting small{font-weight:500;line-height:1.35;margin:0}
+.setting-line{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.setting select{width:100%;min-height:44px;background:white;border:1px solid #cbd7ca;border-radius:12px;color:inherit;padding:0 12px;font:inherit}
+.toggle{flex-shrink:0;display:block;width:46px;height:28px;min-height:28px;margin:0;padding:3px;border-radius:24px;background:#a5b3aa}
+.toggle:after{content:'';display:block;width:22px;height:22px;background:#fff;border-radius:50%;transition:transform .15s}
+.toggle[aria-pressed=true]{background:#14765d}
+.toggle[aria-pressed=true]:after{transform:translateX(18px)}
+#vibrate:disabled{opacity:.5}
+#settings-done{margin-top:8px;min-height:46px}
+#repo-link{display:block;text-align:center;color:#567168;font-size:12px;padding:12px 0 2px;text-underline-offset:2px}
+#repo-link:focus-visible{outline:2px solid #d65326;outline-offset:3px}
+#practice{width:max-content;max-width:100%}
+@media(max-height:740px){main{width:min(92vw,460px,max(270px,100svh - 350px))}#practice{margin-top:3px}}
+</style>
+<main id="game">
+<header><h1><svg viewBox="0 0 40 40"><rect width="18" height="18" rx="5" fill="#ff8977"/><rect x="22" width="18" height="18" rx="5" fill="#70dfce"/><rect y="22" width="40" height="18" rx="5" fill="#193e37"/><path stroke="white" d="M15 31h10m-5-5v10"/></svg>SumFuse</h1><div id="header-actions"><button id="settings-open" data-i18n-label="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="#f7f6ef"/><circle cx="16" cy="12" r="2" fill="#f7f6ef"/><circle cx="10" cy="17" r="2" fill="#f7f6ef"/></svg></button><button id="help" data-i18n-label="help" aria-label="Spielregeln"><svg viewBox="0 0 24 24"><path d="M7 8a5 5 0 1 1 8 4c-2 1-3 2-3 4m0 4h.1"/></svg></button></div></header>
+<nav><div class="row" id="sizes"><button id="three">3 × 3</button><button id="four">4 × 4</button><button id="five">5 × 5</button></div><div class="row"><button id="prev" data-i18n-label="previous" aria-label="Vorheriges Rätsel">❮</button><span id="label"></span><button id="next" data-i18n-label="next" aria-label="Nächstes Rätsel">❯</button></div></nav>
+<div class="row" id="modes"><button id="solo"><span data-i18n="single">Einzel</span></button><button id="sprint"><svg viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></svg><span data-i18n="sprint">3er-Sprint</span></button><span id="round"></span></div>
+<div id="meter"><div id="fill"></div></div>
+<div id="metrics"><section><div><small data-i18n="goal">Ziel</small><strong id="goal"></strong></div><div><small data-i18n="time">Zeit</small><strong id="time"></strong></div><div><small id="bestLabel">Bestzeit</small><strong id="best"></strong></div></section><button id="alarm" aria-live="polite"><span id="cause"></span><span id="repair"></span></button></div>
+<div id="board" data-i18n-label="board" aria-label="Spielfeld"></div>
+<div id="note" role="status"></div>
+<footer>
+<button id="undo"><svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg><span data-i18n="undo">Zurück</span></button>
+<button id="reset"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg><span data-i18n="restart">Neustart</span></button>
+<button id="hint"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg><span data-i18n="hint">Tipp</span></button>
+</footer>
+<button id="practice">Fehlertraining</button></main>
+<dialog id="settings" aria-labelledby="settings-title">
+<div id="settings-head"><h2 id="settings-title" data-i18n="settings">Einstellungen</h2><button id="settings-close" data-i18n-label="close" aria-label="Fertig">✕</button></div>
+<div class="setting"><label class="setting-title" for="language" data-i18n="language">Sprache</label>
+<select id="language"><option value="auto" data-i18n="auto">Automatisch (Browser)</option><option value="de">Deutsch</option><option value="en">English</option></select></div>
+<div class="setting"><div class="setting-line"><div><div class="setting-title" id="quick-title" data-i18n="quick">Einmal tippen</div><small data-i18n="quickDescription">Bei genau einem gleichen Nachbarn sofort verschmelzen.</small></div><button class="toggle" role="switch" id="quick" aria-labelledby="quick-title" aria-checked="true" aria-pressed="true"></button></div></div>
+<div class="setting"><label class="setting-title" for="feedback" data-i18n="feedback">Fehlerfeedback</label><small data-i18n="feedbackDescription">Bestimme, wie Sackgassen während des Spiels angezeigt werden.</small><select id="feedback" data-i18n-label="feedback" aria-label="Fehlerfeedback"><option value="0" data-i18n="off">Aus</option><option value="1" selected data-i18n="warning">Warnung</option><option value="2" data-i18n="learning">Lernen</option></select></div>
+<div class="setting"><div class="setting-line"><div><div class="setting-title" id="vibrate-title" data-i18n="vibration">Vibration</div><small id="vibrate-description" data-i18n="vibrationDescription">Spürbares Feedback bei Zügen und Fehlern.</small></div><button class="toggle" role="switch" id="vibrate" aria-labelledby="vibrate-title" aria-checked="false" aria-pressed="false"></button></div></div>
+<button id="settings-done" class="primary" data-i18n="close">Fertig</button>
+<a id="repo-link" href="https://github.com/IlianP/SumFuse" target="_blank" rel="noopener noreferrer" data-i18n="repository">Quellcode auf GitHub</a>
+</dialog>
+<dialog id="modal"><h2></h2><p></p><button class="primary"></button><button id="again">Erneut spielen</button></dialog>
+<script>
+// Browser preferences are followed until a language is explicitly chosen.
+function languageFor(preference, languages){
+ if(preference==='de'||preference==='en')return preference
+ for(const locale of languages){
+  const base=locale.toLowerCase().split('-')[0]
+  if(base==='de'||base==='en')return base
+ }
+ return 'en'
+}
+let languagePreference='auto'
+try{
+ const saved=localStorage.getItem('zt:language')
+ if(['de','en','auto'].includes(saved))languagePreference=saved
+}catch{}
+function browserLanguages(){
+ if(typeof navigator==='undefined')return ['de']
+ return navigator.languages?.length?navigator.languages:navigator.language?[navigator.language]:['de']
+}
+let language=languageFor(languagePreference,browserLanguages())
+function tr(de,en){return language==='en'?en:de}
+const strings={
+ settings:['Einstellungen','Settings'],
+ repository:['Quellcode auf GitHub','Source code on GitHub'],
+ close:['Fertig','Done'],
+ language:['Sprache','Language'],
+ auto:['Automatisch (Browser)','Automatic (browser)'],
+ quick:['Einmal tippen','Single-tap merges'],
+ quickDescription:['Bei genau einem gleichen Nachbarn sofort verschmelzen.','Merge immediately when there is exactly one matching neighbor.'],
+ feedback:['Fehlerfeedback','Error feedback'],
+ feedbackDescription:['Bestimme, wie Sackgassen während des Spiels angezeigt werden.','Choose how dead ends are shown during play.'],
+ off:['Aus','Off'],
+ warning:['Warnung','Warning'],
+ learning:['Lernen','Learn'],
+ vibration:['Vibration','Vibration'],
+ vibrationDescription:['Spürbares Feedback bei Zügen und Fehlern.','Feel feedback for moves and mistakes.'],
+ vibrationUnavailable:['Vibration wird auf diesem Gerät oder Browser nicht unterstützt.','Vibration is unavailable on this device or browser.'],
+ help:['Spielregeln','How to play'],
+ previous:['Vorheriges Rätsel','Previous puzzle'],
+ next:['Nächstes Rätsel','Next puzzle'],
+ single:['Einzel','Solo'],
+ sprint:['3er-Sprint','3-puzzle sprint'],
+ goal:['Ziel','Goal'],
+ time:['Zeit','Time'],
+ best:['Bestzeit','Best time'],
+ board:['Spielfeld','Game board'],
+ undo:['Zurück','Undo'],
+ restart:['Neustart','Restart'],
+ hint:['Tipp','Hint'],
+ retry:['Erneut spielen','Play again'],
+ practice:['Fehlertraining','Mistake practice'],
+ training:['Training','Practice']
+}
+function ui(key){return tr(...strings[key])}
+function translateStatic(){
+ if(document.documentElement){
+  document.documentElement.lang=language
+  document.title=tr('SumFuse · Zahlenrätsel','SumFuse · Number puzzle')
+ }
+ if(typeof document.querySelectorAll!=='function')return
+ document.querySelectorAll('[data-i18n]').forEach(node=>{node.textContent=ui(node.dataset.i18n)})
+ document.querySelectorAll('[data-i18n-label]').forEach(node=>{node.setAttribute('aria-label',ui(node.dataset.i18nLabel));if(node.tagName==='BUTTON')node.title=ui(node.dataset.i18nLabel)})
+}
+
+const levels=[[64,2,2,32,4,2,16,4,2],[16,4,4,16,8,16,32,16,16],[16,32,32,8,16,8,8,4,4],[2,4,16,2,8,16,8,8,64],[32,8,8,32,8,4,16,16,4],[1,8,32,1,4,32,2,16,32],[32,32,8,16,16,4,8,8,4],[16,8,2,16,8,2,64,8,4],[2,2,32,8,4,32,8,8,32],[32,32,8,16,8,8,16,4,4],[4,4,8,8,16,8,32,32,16],[32,32,16,8,8,8,16,4,4],[8,8,4,32,16,4,32,16,8],[4,4,64,4,8,16,4,8,16],[8,8,16,4,8,16,4,32,32],[64,16,32,4,2,4,1,1,4],[64,16,16,4,4,16,4,2,2],[8,2,2,8,4,8,16,16,64],[32,4,4,16,8,8,32,16,8],[8,16,64,4,8,8,4,8,8],[32,32,32,16,4,4,2,2,4],[64,8,8,16,8,8,8,4,4],[16,8,8,16,8,4,32,32,4],[4,2,2,8,8,8,64,16,16],[2,2,4,16,8,16,32,32,16],[2,2,4,16,16,8,32,32,16],[4,4,8,8,8,16,32,16,32],[16,16,32,8,8,32,8,4,4],[16,8,4,32,16,2,32,16,2],[2,2,4,64,16,8,16,8,8],[4,8,8,4,8,16,16,32,32],[8,4,4,16,16,8,32,32,8],[8,4,4,8,8,8,64,16,8],[4,8,32,4,16,32,8,8,16],[4,16,16,4,8,16,16,16,32],[8,4,4,16,8,4,64,16,4],[32,32,16,16,4,8,8,4,8],[16,16,32,16,8,16,4,4,16],[4,32,32,4,8,16,8,8,16],[32,8,1,32,4,1,32,16,2],[4,16,16,4,8,16,32,16,16],[4,4,8,32,16,8,32,16,8],[32,4,4,32,16,8,16,8,8],[2,16,16,2,4,32,16,8,32],[4,8,8,4,8,32,16,16,32],[8,4,4,8,16,32,8,16,32],[16,16,4,16,8,4,16,16,32],[4,8,8,4,16,16,8,32,32],[8,16,64,4,16,4,4,8,4],[16,4,1,8,2,1,32,32,32],[16,16,32,16,8,32,4,2,2],[4,8,16,2,16,16,2,32,32],[16,32,32,8,16,8,4,4,8],[16,4,4,16,8,4,64,8,4],[8,8,16,16,32,32,8,4,4],[8,4,4,8,8,16,16,32,32],[16,16,4,16,8,4,32,16,16],[8,8,16,4,4,32,8,16,32],[16,16,32,8,16,32,4,2,2],[16,16,16,16,32,16,8,4,4],[16,4,4,16,16,8,32,16,16],[32,16,8,32,8,8,16,4,4],[8,32,32,8,16,16,4,4,8],[32,16,4,32,4,2,32,4,2],[16,8,4,16,8,4,32,32,8],[16,16,32,4,8,16,4,16,16],[32,16,8,16,8,4,32,8,4],[4,4,8,8,16,8,16,32,32],[32,32,32,4,8,8,2,2,8],[32,16,32,4,8,16,4,8,8],[32,16,16,16,8,4,16,16,4],[8,4,4,32,16,8,32,16,8],[64,16,16,4,8,8,2,2,8],[32,16,8,32,16,4,8,8,4],[8,16,64,8,8,8,4,4,8],[64,16,16,4,4,4,4,8,8],[32,16,32,32,4,4,2,2,4],[32,16,32,1,8,32,1,2,4],[32,32,16,16,8,8,8,4,4],[4,8,8,4,16,32,8,16,32],[16,16,64,16,8,4,1,1,2],[32,8,16,32,2,4,32,1,1],[16,8,4,16,16,4,32,16,16],[8,4,4,16,8,8,32,32,16],[8,16,32,4,16,16,2,2,32],[16,32,32,8,16,16,4,2,2],[16,32,64,4,2,1,4,4,1],[2,4,16,2,4,32,2,2,64],[32,16,16,32,8,8,8,4,4],[8,8,4,16,8,4,64,8,8],[8,32,32,4,16,16,2,2,16],[4,4,8,16,8,8,16,32,32],[64,16,16,8,4,8,2,2,8],[16,16,32,8,8,32,4,4,8],[4,4,8,8,16,16,8,32,32],[2,2,16,4,8,16,32,16,32],[2,2,4,32,16,8,32,16,16],[8,16,32,8,16,32,4,4,8],[32,32,4,16,8,2,16,16,2],[8,4,4,16,32,8,32,16,8],[8,16,32,128,8,8,8,16,2,4,4,8,1,1,4,8],[16,8,32,64,1,2,64,32,1,4,8,8,2,2,4,8],[64,64,2,2,32,32,4,4,8,16,8,2,8,4,4,2],[64,32,16,16,32,16,8,4,16,16,4,2,16,8,4,2],[1,1,2,8,8,8,4,8,4,4,32,32,16,32,32,64],[8,1,1,2,8,16,4,8,32,64,16,16,16,16,32,16],[4,32,64,64,4,8,8,32,2,1,1,16,4,4,4,8],[2,2,16,16,8,4,8,32,8,32,16,64,16,16,8,8],[32,32,64,32,16,16,16,8,8,16,1,4,4,2,1,4],[16,16,32,64,8,16,16,32,2,4,8,16,2,4,4,16],[8,4,2,1,16,32,8,1,32,64,8,4,32,32,8,4],[64,16,8,8,64,32,4,2,16,8,8,2,16,4,2,2],[4,4,4,2,16,8,8,2,16,32,8,8,32,64,16,32],[64,64,32,32,16,8,8,4,8,4,2,1,8,2,2,1],[2,4,64,64,2,8,16,32,2,4,8,32,2,8,4,4],[2,2,8,4,4,16,8,4,8,16,32,8,32,32,64,16],[64,32,16,16,32,16,8,8,32,8,8,4,4,2,2,4],[16,4,2,2,16,16,8,4,32,16,16,4,64,32,16,8],[16,16,32,16,4,16,64,16,2,8,16,32,2,4,4,8],[2,4,4,8,2,4,8,32,8,8,16,32,16,16,32,64],[16,32,32,32,8,32,16,32,4,16,8,4,4,16,2,2],[16,32,32,32,8,32,16,8,4,16,32,8,4,8,4,4],[32,16,16,1,64,4,2,1,32,16,4,4,32,16,8,8],[1,4,64,64,1,2,32,32,1,4,8,16,1,2,8,16],[4,4,2,1,16,4,2,1,16,8,4,2,128,32,16,16],[128,32,16,16,16,8,4,4,8,4,4,1,8,4,2,1],[64,16,8,8,64,16,4,4,16,32,4,2,8,8,1,1],[4,4,8,16,1,2,16,16,1,4,8,32,4,4,8,128],[128,32,32,2,16,8,4,1,4,8,8,1,4,4,2,2],[2,2,8,8,8,4,16,16,8,8,16,32,16,16,32,64],[64,32,16,16,32,16,8,8,32,8,4,2,4,4,8,2],[16,8,4,4,32,4,4,1,64,8,4,1,64,32,8,2],[4,4,16,64,2,8,16,64,2,4,8,32,4,4,8,16],[4,8,8,8,4,16,4,4,8,16,32,8,32,32,64,8],[16,16,8,8,32,32,16,32,32,4,32,4,8,4,8,4],[4,4,16,16,2,8,16,16,2,16,64,32,4,8,16,32],[1,1,2,4,8,8,4,4,32,16,8,8,64,64,16,16],[8,16,32,64,4,32,16,32,2,8,4,16,2,2,2,16],[64,32,16,8,32,16,8,4,16,16,8,2,16,8,8,2],[64,16,16,4,64,8,4,2,32,8,4,1,16,8,8,1],[8,4,4,8,16,32,16,8,16,32,8,4,16,64,16,4],[4,8,32,8,4,8,16,8,8,16,32,16,16,16,32,32],[2,2,2,4,2,4,8,8,8,32,16,16,8,16,64,64],[16,32,64,8,16,32,16,4,16,8,16,4,4,4,8,8],[8,4,2,1,8,8,2,1,32,16,16,2,128,16,8,4],[32,32,2,2,32,16,4,8,32,32,16,16,16,8,4,4],[1,2,1,32,1,2,1,32,4,4,8,32,2,2,4,128],[4,16,16,32,2,8,16,32,2,16,16,64,4,4,8,16],[8,16,32,64,8,32,16,32,1,4,4,16,1,2,4,16],[8,8,1,1,16,8,4,2,32,64,16,8,32,32,16,8],[2,8,8,16,2,4,8,16,8,16,64,32,8,32,16,16],[8,8,1,1,16,2,2,2,32,16,8,16,64,32,32,16],[32,64,32,32,32,16,8,8,4,8,4,4,4,2,2,4],[32,8,2,1,32,4,2,1,64,8,4,2,64,16,8,8],[8,8,8,4,64,16,4,2,64,8,4,2,32,16,8,8],[2,2,16,4,16,4,8,4,16,32,16,8,32,32,32,32],[8,4,4,2,16,8,4,2,32,8,8,16,64,32,32,16],[2,4,4,16,2,4,8,16,8,8,16,32,8,32,32,64],[4,4,2,1,8,16,4,1,32,16,4,4,128,16,8,8],[16,32,64,64,16,8,8,16,4,4,8,8,1,1,2,4],[64,32,64,32,8,4,8,16,4,1,2,8,4,1,4,4],[16,8,8,4,32,4,4,4,64,32,8,16,16,16,8,16],[16,2,1,1,16,8,4,4,32,32,8,4,64,32,16,16],[4,4,16,32,2,8,32,32,2,8,16,64,4,8,8,16],[4,2,2,4,4,4,8,4,8,8,16,64,16,16,32,64],[16,8,4,4,32,4,2,2,64,8,16,4,64,16,8,4],[64,32,16,8,32,8,8,4,32,16,4,2,16,8,4,2],[64,32,16,16,32,16,16,8,16,8,2,4,16,8,1,1],[64,64,32,16,16,8,8,16,8,4,4,1,8,4,2,1],[64,64,16,8,32,8,16,4,16,4,1,2,16,2,1,2],[16,4,4,2,32,4,4,2,32,16,8,4,64,32,16,16],[2,16,16,32,2,32,32,64,4,8,8,16,2,2,4,16],[64,64,32,32,16,8,4,8,8,4,2,1,8,2,2,1],[16,16,32,64,8,16,16,32,2,1,8,16,4,1,8,16],[1,1,2,4,8,32,4,4,4,16,64,16,4,32,32,32],[128,32,16,16,8,16,8,4,4,8,4,2,4,2,2,2],[16,16,64,64,8,8,32,16,2,2,8,8,1,1,2,8],[16,4,2,2,16,8,8,8,32,32,16,4,64,32,8,4],[8,8,16,32,4,4,16,64,2,4,8,32,2,16,8,32],[32,32,64,32,16,16,16,8,8,4,2,4,8,8,2,4],[8,1,1,2,4,2,4,2,8,8,8,16,32,64,64,32],[4,2,1,1,8,8,8,2,64,32,16,2,64,32,8,4],[16,8,4,4,64,32,4,4,32,8,4,1,64,8,2,1],[8,4,4,8,8,8,16,8,32,16,64,16,8,8,32,16],[4,4,2,8,16,4,2,8,16,8,8,16,32,32,64,32],[4,2,2,4,8,4,4,4,16,8,16,8,64,64,32,16],[2,2,8,16,1,4,16,16,1,4,16,32,2,8,64,64],[64,32,16,2,32,16,4,1,32,8,4,1,32,8,2,2],[2,2,4,4,8,4,8,8,8,64,16,16,16,32,32,32],[4,32,32,64,2,8,16,32,2,4,16,16,2,2,8,16],[32,16,8,8,64,16,16,4,32,16,8,2,16,8,8,2],[2,2,4,8,4,4,16,16,16,8,16,32,16,16,32,64],[1,1,16,16,1,1,4,32,4,4,8,64,16,8,16,64],[16,16,32,64,16,32,16,32,4,8,4,4,2,2,4,4],[2,2,2,16,2,16,4,8,4,16,32,32,8,16,32,64],[2,4,4,4,2,8,8,16,4,16,32,16,4,8,64,64],[32,64,32,32,8,16,32,16,4,4,1,8,1,1,1,4],[1,2,2,2,1,2,4,4,2,4,8,32,16,16,32,128],[1,2,4,8,1,4,4,8,4,8,16,64,4,32,32,64],[4,2,1,2,4,4,1,2,16,32,8,4,64,64,32,16],[8,8,16,8,8,8,8,16,32,16,4,16,64,128,32,2,8,32,16,64,2,4,4,4,4],[128,128,16,4,2,64,32,16,8,2,32,16,8,2,1,16,4,4,4,1,16,4,2,1,1],[2,2,4,8,16,1,1,8,8,16,8,2,16,16,32,4,4,32,64,128,4,8,32,32,64],[64,16,2,1,1,64,8,4,2,2,64,32,32,4,1,64,32,16,8,1,64,16,8,4,2],[128,64,64,32,16,64,16,8,16,8,32,16,4,4,4,8,2,1,2,2,16,2,1,1,1],[1,1,2,4,2,2,4,2,4,2,4,8,16,16,4,8,16,64,32,32,32,32,128,64,32],[16,8,4,2,2,32,16,16,8,2,64,32,16,4,1,128,32,16,16,1,64,16,8,4,4],[8,8,32,64,16,4,16,64,32,16,2,8,64,64,4,2,16,16,32,4,4,4,8,16,8],[1,2,2,4,8,1,4,8,8,16,2,8,16,16,32,4,4,8,32,64,4,4,8,128,128],[8,16,128,64,32,8,16,32,64,16,4,4,16,32,8,1,4,16,16,4,1,2,8,8,4],[4,4,16,32,64,8,8,16,64,64,8,16,64,32,16,1,16,32,16,8,1,2,4,8,8],[2,2,4,8,64,1,4,4,16,64,1,2,4,32,128,4,4,8,16,64,2,2,4,8,64],[64,32,16,8,8,128,64,4,1,1,64,16,8,1,1,32,16,4,2,2,32,4,2,1,1],[8,8,2,2,1,16,16,4,8,1,32,32,8,4,2,64,32,16,4,4,128,64,32,8,16],[4,16,8,8,32,4,8,16,64,32,8,16,32,64,128,8,2,4,16,16,1,1,4,4,16],[8,8,16,32,64,2,2,8,16,128,4,4,8,16,64,4,16,16,32,32,2,2,4,8,16],[1,1,2,2,4,2,2,1,1,8,2,4,2,4,16,4,8,16,32,32,16,32,64,128,128],[32,16,8,8,1,64,4,4,2,1,64,8,8,2,2,128,16,8,4,4,64,32,16,8,8],[1,2,4,4,8,1,2,8,8,32,2,4,16,16,16,4,16,16,32,64,16,16,32,64,128],[128,64,32,16,16,64,32,16,16,8,32,16,8,4,4,16,8,8,4,2,8,4,4,1,1],[1,1,8,8,4,2,2,4,8,4,2,4,4,16,64,4,8,16,32,64,16,16,32,64,128],[2,2,4,1,1,4,4,4,8,2,16,8,4,8,4,16,32,64,16,8,32,64,128,64,16],[64,128,64,64,32,32,32,32,16,8,4,4,8,4,4,2,1,1,4,2,1,1,2,1,1],[16,4,2,2,1,8,4,8,4,1,32,32,8,4,2,64,32,16,8,8,128,64,32,16,16],[128,64,16,8,8,64,64,32,1,1,32,16,8,4,2,16,8,8,4,4,16,4,2,1,1],[1,1,2,4,8,1,1,1,2,16,1,2,4,32,32,2,2,8,16,64,4,4,16,32,256],[2,2,64,64,128,8,4,16,32,64,4,8,16,16,32,4,2,2,8,16,1,1,2,8,8],[128,64,64,2,2,64,32,16,4,8,32,32,8,4,4,8,16,8,4,2,4,2,2,1,1],[16,4,2,1,1,8,4,2,2,1,32,16,8,2,1,64,64,16,4,8,128,64,32,16,16],[2,4,4,16,16,2,8,8,32,32,4,8,8,64,64,1,2,16,32,128,1,4,8,16,32],[8,4,2,2,1,16,8,2,2,1,32,16,1,1,2,64,16,8,8,2,256,32,16,8,4],[32,64,128,16,16,16,16,64,32,16,2,4,32,16,16,1,8,16,4,2,1,2,2,4,2],[4,8,32,64,128,2,8,64,32,64,2,4,8,16,32,1,2,8,8,8,1,2,2,4,8],[1,4,4,8,32,1,2,4,16,32,2,1,4,8,128,4,1,4,4,128,4,8,16,32,64],[128,64,32,16,16,64,32,16,8,8,32,16,32,8,8,4,2,4,4,8,1,1,4,2,2],[64,32,16,4,8,128,64,16,2,2,64,16,4,1,1,32,16,8,1,1,16,8,4,2,2],[16,16,32,64,128,32,32,64,32,32,2,4,8,8,16,2,2,8,4,4,1,1,2,1,1],[4,32,32,16,16,4,8,128,32,1,8,32,64,4,1,8,32,32,4,2,16,16,8,8,4],[2,8,8,4,2,2,4,8,4,2,4,4,32,8,4,8,16,64,32,8,16,16,128,64,64],[128,64,32,16,16,64,32,16,8,4,32,16,8,8,2,16,16,8,4,2,8,4,4,2,2],[16,16,32,64,128,4,8,16,32,64,2,8,8,16,32,1,4,8,16,16,1,4,4,4,8],[8,8,16,128,128,4,8,16,32,64,2,4,8,8,32,1,2,4,2,16,1,2,1,1,16],[16,8,2,1,1,16,8,8,4,2,32,16,8,8,2,64,32,16,16,4,128,64,32,16,8],[32,32,64,128,64,16,16,64,16,16,8,16,8,4,8,4,2,2,2,4,1,1,1,1,2],[32,32,32,16,8,128,64,64,4,4,32,16,8,8,2,16,8,4,4,2,16,8,2,1,1],[2,4,16,32,64,1,4,32,64,64,1,4,16,32,64,4,4,8,16,32,2,2,4,8,32],[1,4,4,16,32,1,2,8,32,32,2,2,4,64,64,4,8,16,32,32,8,16,32,64,32],[16,8,4,2,2,32,64,4,4,4,64,32,8,8,4,64,16,16,4,8,128,8,8,2,2],[32,4,4,2,1,32,4,4,2,1,32,16,8,4,2,64,32,8,8,4,128,64,32,16,8],[4,4,8,16,32,1,1,2,32,64,2,2,4,16,64,1,1,8,16,128,1,1,8,32,64],[64,32,8,4,2,64,32,16,1,1,128,16,8,4,4,64,8,2,1,1,32,8,8,2,2],[2,2,4,8,16,1,1,8,8,16,4,2,16,16,32,8,8,16,32,64,8,16,32,64,128],[128,64,32,16,16,64,32,16,8,4,32,16,8,8,4,32,8,4,2,1,4,4,4,4,1],[32,128,64,64,8,16,32,32,16,8,8,16,16,8,8,8,16,8,4,2,2,2,4,8,2],[2,2,4,8,16,1,2,4,8,16,1,4,16,16,32,8,4,16,32,64,16,16,32,64,128],[1,2,4,4,8,1,2,4,8,16,2,8,16,16,32,4,8,16,32,64,8,32,32,64,128],[128,64,32,16,8,64,32,16,8,8,32,16,32,4,2,16,4,4,4,1,16,2,1,1,1],[128,64,32,16,8,64,32,8,8,4,64,32,8,4,2,2,4,4,4,1,2,16,2,2,1],[4,1,1,1,2,4,2,4,1,2,8,8,16,2,4,128,32,32,4,8,128,64,32,16,8],[16,8,4,1,1,16,8,4,2,4,32,16,8,8,4,64,32,16,16,4,128,64,32,16,8],[8,4,4,1,4,8,8,2,1,4,32,16,4,8,8,64,32,64,32,16,128,32,16,8,8],[8,8,16,32,64,32,64,32,128,32,16,8,8,8,32,4,2,4,2,4,1,1,4,1,1],[2,2,8,16,32,8,4,16,16,32,4,16,32,64,128,4,2,4,16,32,1,1,8,32,32],[16,128,64,32,32,8,32,32,16,16,4,64,32,8,4,4,2,4,4,4,1,1,2,1,1],[128,64,64,8,4,64,32,16,8,4,32,16,8,8,4,16,4,2,4,2,16,4,1,1,2],[32,16,8,4,4,32,16,8,8,4,64,32,16,4,4,128,16,8,2,1,64,32,4,4,1],[1,1,2,8,8,1,2,4,16,16,1,2,8,16,32,2,8,64,128,64,8,8,16,32,64],[1,1,2,8,16,4,2,2,8,16,4,8,8,16,32,8,16,16,32,64,8,16,32,64,128],[1,2,4,4,16,1,2,8,8,16,2,8,8,16,32,8,8,16,32,64,16,16,32,64,128],[64,32,16,8,4,128,32,2,1,2,64,32,4,1,2,32,16,4,2,2,32,16,8,4,4],[2,1,1,8,8,2,4,2,4,16,8,8,16,8,32,8,32,32,64,64,32,32,64,32,32],[8,2,1,1,1,8,8,4,2,1,32,64,8,2,2,64,32,8,4,4,128,64,32,16,16],[2,2,2,2,2,4,4,1,1,4,8,8,4,4,8,32,32,16,8,16,64,64,128,64,32],[1,1,4,4,2,2,8,8,8,2,4,32,16,4,4,8,16,64,2,2,32,32,128,64,64],[64,128,64,32,64,32,8,16,16,16,16,4,8,8,2,8,4,4,4,2,4,4,2,1,1],[4,4,16,64,128,2,8,32,64,64,1,4,8,16,32,1,4,8,16,16,2,2,4,4,8],[4,4,8,16,32,8,8,16,32,64,1,2,8,64,128,1,2,8,32,16,1,1,8,32,16],[2,8,4,2,2,2,4,8,1,1,64,16,16,1,1,64,32,16,8,4,128,64,32,16,16],[2,2,4,8,16,4,4,8,64,32,4,4,8,32,64,1,2,4,16,128,1,4,4,32,64],[8,4,4,2,2,64,16,16,8,4,64,32,16,8,4,64,128,8,2,1,32,16,4,4,1],[1,1,2,2,4,1,1,2,8,16,2,4,8,16,32,4,8,16,32,64,16,16,64,64,128],[32,64,128,64,64,32,16,32,16,16,4,2,4,8,8,2,1,1,4,4,1,1,2,2,4],[1,1,2,4,32,2,2,4,64,32,1,4,8,32,64,1,2,32,32,64,8,8,16,32,64],[1,1,1,2,2,1,2,2,4,8,2,4,2,4,16,4,8,16,32,32,8,8,32,64,256],[8,8,16,32,64,4,4,16,32,128,2,4,16,32,64,2,8,8,16,32,1,1,2,4,8],[16,8,2,1,1,64,32,2,2,1,64,16,4,2,1,128,32,8,8,2,64,32,16,4,2],[1,1,4,4,2,4,2,8,8,2,16,16,32,16,4,16,64,64,64,8,32,32,64,32,16],[16,16,32,64,128,8,8,16,32,64,2,2,8,16,32,2,2,8,8,32,1,1,2,4,8],[8,8,16,32,64,16,16,32,64,128,2,4,8,16,32,1,8,8,16,16,1,2,2,4,8],[32,32,64,128,64,16,32,16,16,64,8,4,8,8,4,1,2,4,2,1,1,2,1,1,1],[16,8,2,1,1,32,16,4,2,2,64,8,8,2,2,64,16,16,4,4,128,64,32,8,8],[4,4,8,16,32,1,2,4,8,64,1,2,8,8,128,2,8,8,16,64,4,8,16,32,64],[2,2,4,2,1,32,16,8,2,1,32,16,16,8,2,64,64,32,16,16,32,32,64,32,16],[16,64,32,16,16,16,16,64,32,8,4,8,64,16,8,4,8,16,8,16,4,4,64,4,4],[8,8,4,4,8,16,32,8,16,8,64,128,32,32,16,32,32,8,4,2,16,16,8,8,2],[64,16,8,4,4,64,32,16,8,8,128,64,8,4,4,16,32,8,4,4,8,4,2,1,1],[16,8,4,2,2,32,4,2,1,1,32,32,4,4,4,64,32,16,8,4,128,64,32,8,8],[16,32,16,4,8,16,32,32,2,2,32,64,64,8,2,64,32,16,4,2,32,16,8,4,4],[8,8,16,32,16,8,8,64,128,16,2,16,32,64,16,1,4,8,32,8,1,8,8,4,4],[1,1,2,4,16,1,2,4,8,16,1,8,16,16,32,4,4,32,32,64,16,8,32,64,128]]
+
+function pair(a,i,j){
+ const n=Math.sqrt(a.length)
+ return !!a[i]&&a[i]===a[j]&&Math.abs(i%n-j%n)+Math.abs(Math.floor(i/n)-Math.floor(j/n))===1
+}
+function merge(a,i,j){
+ const b=a.slice()
+ b[j]*=2
+ b[i]=0
+ return b
+}
+const neighbors={}
+for(const n of [3,4,5]){
+ const cells=Array.from({length:n*n},(_,i)=>i)
+ neighbors[n*n]=cells.map(i=>cells.filter(j=>Math.abs(i%n-j%n)+Math.abs(Math.floor(i/n)-Math.floor(j/n))===1))
+}
+function solve(a,memo=new Map()){
+ const key=a.join(',')
+ if(memo.has(key))return memo.get(key)
+ let count=0,min=Infinity
+ for(const x of a)if(x){count++;min=Math.min(min,x)}
+ if(count===1)return true
+ // Every smallest tile must meet a matching neighbor before any larger merge is needed.
+ const adj=neighbors[a.length]
+ let i=-1,degree=5
+ for(let k=0;k<a.length;k++)if(a[k]===min){
+  let d=0
+  for(const j of adj[k])if(a[j]===min)d++
+  if(!d)return false
+  if(d<degree){degree=d;i=k}
+ }
+ // No later merge can reconnect disconnected regions.
+ let seen=1<<i,queue=[i]
+ for(let k=0;k<queue.length;k++)for(const j of adj[queue[k]]){
+  if(a[j]&&!(seen&(1<<j))){seen|=1<<j;queue.push(j)}
+ }
+ if(queue.length!==count)return false
+ for(const j of adj[i])if(a[j]===min){
+  for(const [u,v] of [[i,j],[j,i]])if(solve(merge(a,u,v),memo)){
+   const move=[u,v]
+   memo.set(key,move)
+   return move
+  }
+ }
+ memo.set(key,false)
+ return false
+}
+
+// A component of values <= v can only lose mass in multiples of 2v.
+// Empty cells never refill and larger tiles never become smaller.
+function components(cells,limit){
+ const adj=neighbors[cells.length],seen=new Set(),parts=[]
+ for(let i=0;i<cells.length;i++){
+  if(!cells[i]||cells[i]>limit||seen.has(i))continue
+  const part=[i]
+  seen.add(i)
+  for(const k of part)for(const j of adj[k]){
+   if(cells[j]&&cells[j]<=limit&&!seen.has(j)){part.push(j);seen.add(j)}
+  }
+  parts.push(part)
+ }
+ return parts.sort((a,b)=>a.length-b.length)
+}
+function canPair(group,n){
+ const remaining=new Set(group)
+ function match(){
+  if(!remaining.size)return true
+  const i=remaining.values().next().value
+  remaining.delete(i)
+  for(const j of neighbors[n][i])if(remaining.delete(j)){
+   if(match())return true
+   remaining.add(j)
+  }
+  remaining.add(i)
+  return false
+ }
+ return match()
+}
+function diagnose(before,after,memo){
+ const from=before.findIndex((v,i)=>v&&!after[i])
+ const to=before.findIndex((v,i)=>after[i]>v)
+ const n=Math.sqrt(after.length),goal=after.reduce((s,v)=>s+v,0)
+ const reverse=!!solve(merge(before,to,from),memo)
+ const result=(kind,marked,title,text)=>({kind,marked,title,text,from,to,reverse})
+ const parts=components(after,goal)
+ if(parts.length>1)return result('split',parts[0],tr('Brett geteilt','Board disconnected'),tr('Das leere Feld trennt die markierten Kacheln vom Rest. Über eine Lücke kann keine Zahl mehr zur anderen Seite gelangen.','The empty space separates the highlighted tiles from the rest. No tile can cross the gap.'))
+ for(let v=1;v<goal;v*=2){
+  for(const group of components(after,v)){
+   const sum=group.reduce((s,i)=>s+after[i],0)
+   if(group.length===1){
+    const i=group[0]
+    const diagonal=after.findIndex((x,j)=>x===v&&Math.abs(i%n-j%n)===1&&Math.abs(Math.floor(i/n)-Math.floor(j/n))===1)
+    if(diagonal>=0)return result('diagonal',[i,diagonal],tr('Nur diagonal','Only diagonal'),tr('Die markierte '+v+' hat nur diagonal Kontakt zur anderen '+v+'. Direkt daneben ist kein passender Partner mehr möglich.','The highlighted '+v+' is only diagonally adjacent to the other '+v+'. No matching neighbor can form next to it.'))
+    return result('alone',group,tr('Partner fehlt','Missing partner'),tr('Die markierte '+v+' ist von leeren Feldern oder größeren Zahlen umgeben. Neben ihr kann keine weitere '+v+' entstehen.','The highlighted '+v+' is surrounded by empty cells or larger numbers. Another '+v+' cannot form next to it.'))
+   }
+   const equal=group.every(i=>after[i]===v)
+   if(sum%(2*v)){
+    if(equal)return result('odd',group,tr('Eine bleibt übrig','One left over'),tr('Die '+group.length+' markierten '+v+'er können nur untereinander Paare bilden. Für die letzte '+v+' fehlt dann ein Partner.','The '+group.length+' highlighted tiles of '+v+' can only pair with each other. The last '+v+' will have no partner.'))
+    return result('sum',group,tr('Gruppe abgeschnitten','Isolated group'),tr('Die markierten Zahlen ergeben '+sum+'. Aus dieser Gruppe kommen nur Werte ab '+2*v+' heraus. Beim Paaren bleibt der Wert '+sum%(2*v)+' übrig.','The highlighted numbers sum to '+sum+'. They can only combine into multiples of '+2*v+'. The value '+sum%(2*v)+' is left over.'))
+   }
+   if(equal&&!canPair(group,after.length))return result('pair',group,tr('Paare blockiert','Blocked pairs'),tr('Die Gruppe hat zwar '+group.length+' Kacheln, aber keine Aufteilung in benachbarte Paare. Mindestens zwei '+v+'er bleiben getrennt.','The group has '+group.length+' tiles but cannot be divided into adjacent pairs. At least two tiles of '+v+' remain unmatched.'))
+  }
+ }
+ const value=after[to]
+ const limit=ceiling(after)
+ const reason=tr('Du kannst nicht alle Zahlen auf mindestens '+(limit*2)+' bringen. ','You cannot merge every number up to at least '+(limit*2)+'. ')
+ if(reverse)return result('direction',[to],tr('Falsche Richtung','Wrong direction'),reason+tr('Ziehe die beiden '+before[from]+'er andersherum zusammen. Dann steht die '+value+' am richtigen Ende.','Merge the two '+before[from]+' tiles in the opposite direction. The '+value+' will then be at the correct end.'))
+ const valid=neighbors[before.length][from].filter(j=>pair(before,from,j)&&solve(merge(before,from,j),memo))
+ if(valid.length)return result('neighbor',[to,...valid],tr('Falscher Nachbar','Wrong neighbor'),reason+tr('Verbinde die '+before[from]+' am Pfeil mit einem anderen markierten Nachbarn.','Merge the '+before[from]+' at the arrow with another highlighted neighbor.'))
+ return result('order',[to],tr('Andere Paarung nötig','Different pair needed'),reason+tr('Dieses Paar scheitert in beiden Richtungen. Beginne mit einem anderen Paar.','This pair fails in either direction. Start with a different pair.'))
+}
+
+// Highest achievable minimum. Reordering disjoint merges lets us process
+// the smallest remaining value first, just as in solve().
+function ceiling(cells,cache=new Map()){
+ const key=cells.join(',')
+ if(cache.has(key))return cache.get(key)
+ const min=Math.min(...cells.filter(Boolean))
+ const i=cells.indexOf(min)
+ let top=min
+ for(const j of neighbors[cells.length][i])if(cells[j]===min){
+  top=Math.max(top,ceiling(merge(cells,i,j),cache),ceiling(merge(cells,j,i),cache))
+ }
+ cache.set(key,top)
+ return top
+}
+
+// Both sources refer to the unchanged board. Multiple assignments are fine
+// only when they leave exactly the same numbers on the same cells.
+function doubleMove(cells,p,q){
+ if(p.i===q.i)return {error:tr('Berühre zwei verschiedene Startfelder.','Touch two different source tiles.')}
+ const targets=(x,y)=>neighbors[cells.length][x.i].filter(j=>
+  j!==y.i&&pair(cells,x.i,j)&&(x.target===undefined||x.target===j))
+ const left=targets(p,q),right=targets(q,p)
+ if(!left.length||!right.length)return {error:tr('Für zwei Paare brauchst du vier verschiedene Kacheln.','Two merges require four distinct tiles.')}
+ let result
+ for(const j of left)for(const k of right){
+  if(j===k)continue
+  const next=merge(merge(cells,p.i,j),q.i,k)
+  if(result&&next.some((v,i)=>result.next[i]!==v))return {error:tr('Mehrere Ziele möglich. Ziehe beide Zahlen gezielt oder spiele einzeln.','Multiple destinations are possible. Drag both tiles to their targets or play them separately.')}
+  result={next,moves:[[p.i,j],[q.i,k]]}
+ }
+ return result||{error:tr('Beide Zahlen brauchen dasselbe Ziel. Wähle zwei getrennte Paare.','Both tiles need the same destination. Choose two separate pairs.')}
+}
+
+function explainDouble(before,after,actions,memo){
+ const [first,second]=actions
+ const a=merge(before,...first),b=merge(before,...second)
+ const safeA=!!solve(a,memo),safeB=!!solve(b,memo)
+ // Explain the combined board without assuming either intermediate board
+ // was solvable. A reverse move must be checked against the other merge.
+ const cause=diagnose(safeA?a:b,after,memo)
+ if(['order','neighbor','direction'].includes(cause.kind)){
+  const marked=actions.map(m=>m[1])
+  const text=safeA&&safeB?tr('Einzeln funktionieren beide Züge. Zusammen verhindern sie die Lösung. Spiele nur einen davon und ändere dann die Paarung.','Each move works on its own. Together they make the puzzle unsolvable. Play one and then choose a different pair.'):
+   !safeA&&!safeB?tr('Beide Teilzüge führen schon einzeln in eine Sackgasse. Wähle andere Ziele.','Both moves lead to dead ends on their own. Choose different destinations.'):
+   tr('Nur der Teilzug zur markierten '+after[marked[safeA?1:0]]+' verbaut die Lösung. Versuche den anderen zuerst.','Only the move to the highlighted '+after[marked[safeA?1:0]]+' blocks the solution. Try the other one first.')
+  return {marked:safeA===safeB?marked:[marked[safeA?1:0]],text,title:tr('Doppelzug prüfen','Check double move')}
+ }
+ return {...cause,reverse:false}
+}
+
+const $=id=>document.getElementById(id)
+const board=$('board'),modal=$('modal'),note=$('note')
+const read=k=>{try{return Number(localStorage.getItem('zt:'+k))||0}catch{return 0}}
+const save=(k,v)=>{try{localStorage.setItem('zt:'+k,v)}catch{}}
+let index,a,historyList,selected,start,elapsed,assisted,finished,record
+const pulses={move:14,invalid:[26,45,26],blocked:85,win:[20,40,20,40,55]}
+const motor=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0&&typeof navigator.vibrate==='function'
+let vibration=motor&&!read('muteVibration')
+function pulse(kind){
+ if(!vibration)return
+ try{navigator.vibrate(pulses[kind])}catch{}
+}
+{
+ const button=$('vibrate')
+ button.disabled=!motor
+ if(!motor)$('vibrate-description').dataset.i18n='vibrationUnavailable'
+ function updateVibration(){
+  button.setAttribute('aria-pressed',vibration)
+  button.setAttribute('aria-checked',vibration)
+ }
+ updateVibration()
+ button.onclick=()=>{
+  vibration=!vibration
+  save('muteVibration',vibration?0:1)
+  updateVibration()
+  if(vibration)pulse('move')
+  else try{navigator.vibrate(0)}catch{}
+ }
+}
+function fmt(ms){
+ return [Math.floor(ms/60000),Math.floor(ms/1000)%60].map(x=>String(x).padStart(2,'0')).join(':')+tr(',','.')+Math.floor(ms%1000/100)
+}
+function tick(){
+ if(start!==null)elapsed=performance.now()-start
+ $('time').textContent=fmt(elapsed)
+}
+setInterval(()=>{if(start!==null)tick()},50)
+let sprint=false,first=0,round=1,recordKey,memo
+// Keep the solvable position immediately before the first irreversible mistake.
+let drills=[],review=null,paused=null,deadAt=-1,required=0
+try{
+ const stored=JSON.parse(localStorage.getItem('zt:drills')||'[]')
+ if(Array.isArray(stored))drills=stored.filter(d=>Number.isInteger(d?.index)&&Array.isArray(d.cells)&&levels[d.index]?.length===d.cells.length&&d.cells.every(v=>Number.isInteger(v)&&v>=0&&v<=512)&&d.cells.filter(Boolean).length>1&&d.cells.reduce((x,y)=>x+y,0)===levels[d.index].reduce((x,y)=>x+y,0)&&solve(d.cells)).slice(0,30)
+}catch{}
+let feedback=1
+try{const f=localStorage.getItem('zt:feedback');if(['0','1','2'].includes(f))feedback=Number(f)}catch{}
+$('feedback').value=String(feedback)
+$('feedback').onchange=()=>{
+ feedback=Number($('feedback').value)
+ save('feedback',feedback)
+ selected=-1
+ draw()
+}
+$('alarm').onclick=()=>$('undo').onclick()
+function showDrillCount(){
+ const countVisible=feedback!==0||finished||start===null
+ $('practice').textContent=review?tr('Zurück zum Spiel','Back to game'):countVisible&&drills.length?tr('Fehlertraining · '+drills.length,'Mistake practice · '+drills.length):tr('Fehlertraining','Mistake practice')
+ $('practice').dataset.active=review||(countVisible&&drills.length)?'yes':'no'
+}
+function updateDrills(){
+ showDrillCount()
+ try{localStorage.setItem('zt:drills',JSON.stringify(drills))}catch{}
+}
+function beginReview(d){
+ if(!paused)paused={index,a,historyList,start,elapsed,assisted,finished,record,first,round,sprint,recordKey,deadAt,required,memo}
+ review=d
+ sprint=false
+ load(d.index)
+}
+function resumeGame(){
+ if(!paused)return
+ const p=paused
+ review=paused=null
+ ;({index,a,historyList,start,elapsed,assisted,finished,record,first,round,sprint,recordKey,deadAt,required,memo}=p)
+ selected=-1
+ renderBoard()
+}
+$('practice').onclick=()=>{
+ if(review)return resumeGame()
+ if(!drills.length)return dialog(tr('Fehlertraining','Mistake practice'),tr('Sobald ein Zug die Lösung unmöglich macht, merkt sich das Spiel die Stellung davor. Hier kannst du sie erneut lösen. Bis zu 30 Stellungen bleiben in diesem Browser gespeichert.','When a move makes the puzzle unsolvable, the previous position is saved. You can try it again here. Up to 30 positions are stored in this browser.'))
+ if(start!==null){
+  dialog(tr('Training starten?','Start practice?'),tr('Deine aktuelle Partie bleibt erhalten. Die Uhr läuft während des Trainings weiter.','Your current game is preserved. The timer keeps running during practice.'))
+  const ok=modal.querySelector('.primary')
+  ok.textContent=tr('Training starten','Start practice')
+  ok.onclick=()=>{modal.close();beginReview(drills[0])}
+  $('again').style.display='flex'
+  $('again').hidden=false
+  $('again').textContent=tr('Weiterspielen','Keep playing')
+  $('again').onclick=()=>modal.close()
+ }else beginReview(drills[0])
+}
+function offset(i,d){return i-i%100+(i%100+100+d)%100}
+function load(i,continuing=false){
+ index=i
+ if(!continuing){
+  first=i
+  round=1
+  if(!review)save('index',i)
+  start=null
+  elapsed=0
+  assisted=false
+ }
+ memo=new Map()
+ a=(review?review.cells:levels[i]).slice()
+ required=a.filter(Boolean).length-1
+ deadAt=-1
+ historyList=[]
+ selected=-1
+ finished=false
+ recordKey=(sprint?'sprint3:':'best')+first
+ record=read(recordKey)
+ renderBoard()
+}
+function renderBoard(){
+ const i=index
+ $('game').dataset.review=review?'yes':'no'
+ updateDrills()
+ $('solo').setAttribute('aria-pressed',!sprint)
+ $('sprint').setAttribute('aria-pressed',sprint)
+ $('round').textContent=sprint?tr('Runde '+round+' / 3','Round '+round+' / 3'):tr('Einzelspiel','Solo')
+ $('reset').title=sprint?tr('Gesamten Sprint neu starten','Restart the entire sprint'):tr('Rätsel neu starten','Restart puzzle')
+ $('again').textContent=sprint?tr('Sprint wiederholen','Replay sprint'):tr('Erneut spielen','Play again')
+
+ $('bestLabel').textContent=review?tr('Offen','Remaining'):tr('Bestzeit','Best time')
+ $('best').textContent=review?drills.length:record?fmt(record):'–'
+ $('goal').textContent=a.reduce((s,v)=>s+v)
+ $('label').textContent=tr('Rätsel '+(i%100+1),'Puzzle '+(i%100+1))
+ $('three').setAttribute('aria-pressed',i<100)
+ $('four').setAttribute('aria-pressed',i>=100&&i<200)
+ $('five').setAttribute('aria-pressed',i>=200)
+ board.style.setProperty('--n',Math.sqrt(a.length))
+ tick()
+ draw()
+}
+function step(d){load(offset(first,d))}
+function dialog(title,body,win=false){
+ modal.querySelector('h2').textContent=title
+ modal.querySelector('p').textContent=body
+ const ok=modal.querySelector('.primary')
+ $('again').onclick=()=>{modal.close();load(first)}
+ $('again').textContent=sprint?tr('Sprint wiederholen','Replay sprint'):tr('Erneut spielen','Play again')
+ ok.textContent=win?(sprint?tr('Nächster Sprint','Next sprint'):tr('Nächstes Rätsel','Next puzzle')):tr('Los geht’s','Continue')
+ ok.onclick=()=>{modal.close();if(win)step(sprint?3:1)}
+ $('again').hidden=!win
+ $('again').style.display=win?'flex':'none'
+ modal.showModal()
+}
+const gestures=new WeakMap()
+function draw(last=[]){
+ clearPointers()
+ const steps=required-a.filter(Boolean).length+1
+ const fraction=steps/required
+ $('fill').style.width=100*(round-1+fraction)/(sprint?3:1)+'%'
+ if(!sprint)$('round').textContent=tr(steps+' / '+required+' Züge',steps+' / '+required+' moves')
+ if(review)$('round').textContent=Math.sqrt(a.length)+' × '+Math.sqrt(a.length)+tr(' · Rätsel '+(index%100+1),' · Puzzle '+(index%100+1))
+ board.replaceChildren()
+ a.forEach((v,i)=>{
+  const b=document.createElement('button')
+  b.dataset.v=v
+  b.dataset.i=i
+  b.className='tile'+(last.includes(i)?' pop':'')
+  b.disabled=!v||finished
+  b.textContent=v||''
+  b.setAttribute('aria-label',(v||tr('Leer','Empty'))+tr(', Zeile ',', row ')+(1+Math.floor(i/Math.sqrt(a.length)))+tr(', Spalte ',', column ')+(1+i%Math.sqrt(a.length)))
+  b.onclick=e=>{if(e.detail===0)tap(i)}
+  board.append(b)
+ })
+ $('undo').disabled=!historyList.length||finished
+ $('hint').disabled=finished
+ const stuck=feedback!==0&&deadAt>=0
+ $('game').dataset.alert=stuck?'yes':'no'
+ $('cause').textContent=''
+ $('repair').textContent=''
+ showDrillCount()
+ note.dataset.stuck=$('undo').dataset.stuck=stuck?'yes':'no'
+ const back=historyList.length-deadAt
+ if(stuck){
+  $('cause').textContent=tr('Sackgasse','Dead end')
+  $('repair').textContent=tr('↶ Zurück','↶ Undo')+(back>1?' ('+back+')':'')
+  note.textContent=tr('Tippe auf die Warnung, um zur letzten lösbaren Stellung zurückzukehren.','Tap the warning to return to the last solvable position.')
+  if(feedback===2){
+   const before=historyList[deadAt],after=historyList[deadAt+1]||a
+   const actions=gestures.get(before)
+   const issue=actions.length===2?explainDouble(before,after,actions,memo):diagnose(before,after,memo)
+   $('cause').textContent=issue.title
+   if(back===1){
+    for(const [from,to] of actions){
+     const src=board.children[from],dst=board.children[to]
+     src.dataset.arrow=({1:'→','-1':'←'})[to-from]||(to>from?'↓':'↑')
+     src.classList.toggle('source',true)
+     dst.classList.toggle('destination',true)
+    }
+    for(const k of issue.marked)board.children[k].classList.toggle('marked',true)
+    note.textContent=issue.text+(issue.reverse&&issue.kind!=='direction'?tr(' Andersherum bleibt das Rätsel lösbar.',' The reverse move keeps the puzzle solvable.'):'')
+   }else{
+    const position=k=>tr('Z'+(1+Math.floor(k/Math.sqrt(a.length)))+' / S'+(1+k%Math.sqrt(a.length)),'R'+(1+Math.floor(k/Math.sqrt(a.length)))+' / C'+(1+k%Math.sqrt(a.length)))
+    note.textContent=tr('Aktion ','Action ')+(deadAt+1)+' · '+actions.map(([u,v])=>position(u)+' → '+position(v)).join(', ')+'. '+tr(issue.text.replace('am Pfeil','am Startfeld').replaceAll('markierten','damaligen').replaceAll('markierte','damalige'),issue.text.replace('at the arrow','at the source tile').replaceAll('highlighted','previously affected'))
+   }
+  }
+  return
+ }
+ if(review){
+  note.textContent=finished?tr('Training beendet.','Practice complete.'):assisted?tr('Mit Tipp · Stellung bleibt zum Üben gespeichert.','Hint used · position stays in practice.'):tr('Löse die Stellung ohne Tipp, um sie abzuschließen.','Solve without a hint to complete this position.')
+  return
+ }
+ note.textContent=finished?tr('Gelöst! Weiter mit dem Pfeil oben.','Solved! Use the arrow above to continue.'):assisted?tr('Übungsrunde · ohne Bestzeit','Practice run · no best time'):historyList.length?tr('Noch '+(a.filter(Boolean).length-1)+' Züge bis zum Ziel.','Moves remaining: '+(a.filter(Boolean).length-1)+'.'):index===200?tr('Zwei Finger · Tippe unten die äußeren der vier 4er gleichzeitig an.','Two fingers · tap the outer two of the four 4s at the bottom together.'):quick?tr('Ein Ziel? Einmal tippen. Bei mehreren das Ziel wählen.','One destination? Tap once. If several are possible, choose one.'):tr('Ziehe gleiche Nachbarn aufeinander oder tippe sie an.','Drag matching neighbors together or tap them.')
+}
+function select(i,target){
+ selected=i
+ Array.from(board.children).forEach((b,j)=>{
+  b.classList.toggle('chosen',i===j)
+  b.classList.toggle('target',target===undefined?pair(a,i,j):target===j)
+ })
+}
+function move(i,j){
+ if(!pair(a,i,j)||finished)return
+ commit(merge(a,i,j),[[i,j]])
+}
+function commit(next,moves){
+ if(start===null)start=performance.now()
+ const destinations=moves.map(m=>m[1])
+ const j=destinations[0]
+ gestures.set(a,moves)
+ historyList.push(a)
+ a=next
+ selected=-1
+ finished=a.filter(Boolean).length===1
+ const newlyBlocked=!finished&&deadAt<0&&!solve(a,memo)
+ pulse(finished&&(!sprint||round===3)?'win':newlyBlocked&&feedback?'blocked':'move')
+ if(newlyBlocked){
+  deadAt=historyList.length-1
+  if(!review){
+   const cells=historyList[deadAt]
+   drills=[{index,cells},...drills.filter(d=>d.cells.join()!==cells.join())].slice(0,30)
+   updateDrills()
+  }
+ }
+ if(finished){
+  if(review){
+   tick()
+   start=null
+   if(!assisted)drills=drills.filter(d=>d!==review)
+   updateDrills()
+   draw(destinations)
+   dialog(assisted?tr('Mit Tipp gelöst','Solved with a hint'):tr('Stellung gemeistert','Position mastered'),assisted?tr('Versuche dieselbe Stellung noch einmal ohne Hilfe.','Try the same position again without help.'):drills.length?tr('Noch offen · '+drills.length,'Remaining · '+drills.length):tr('Du hast alle gespeicherten Stellungen gelöst.','You have solved all saved positions.'),true)
+   const ok=modal.querySelector('.primary')
+   ok.textContent=assisted?tr('Ohne Tipp wiederholen','Retry without a hint'):drills.length?tr('Nächste Stellung','Next position'):tr('Zurück zum Spiel','Back to game')
+   ok.onclick=()=>{modal.close();if(assisted)load(index);else if(drills.length)beginReview(drills[0]);else resumeGame()}
+   $('again').textContent=tr('Zurück zum Spiel','Back to game')
+   $('again').style.display=assisted||drills.length?'flex':'none'
+   $('again').onclick=()=>{modal.close();resumeGame()}
+   return
+  }
+  if(sprint&&round<3){
+   round++
+   load(offset(index,1),true)
+   return
+  }
+  tick()
+  start=null
+  const better=!assisted&&(!record||elapsed<record)
+  if(better){record=elapsed;save(recordKey,elapsed);$('best').textContent=fmt(elapsed)}
+  dialog(better?tr('Neue Bestzeit!','New best time!'):tr('Geschafft!','Solved!'),(sprint?tr('Drei Rätsel','Three puzzles'):a[j])+tr(' in ',' in ')+fmt(elapsed)+tr(' · '+round*required+' Züge.',' · '+round*required+' moves.')+(assisted?tr(' Übungsrunde mit Tipp, ohne Bestzeit.',' Practice run with a hint, no best time.'):''),true)
+ }
+ draw(destinations)
+}
+let quick=!read('manual')
+function setQuick(value){
+ quick=value
+ $('quick').setAttribute('aria-pressed',quick)
+ $('quick').setAttribute('aria-checked',quick)
+}
+setQuick(quick)
+$('quick').onclick=()=>{
+ setQuick(!quick)
+ save('manual',quick?0:1)
+ select(-1)
+ if(deadAt>=0&&feedback)return
+ note.textContent=quick?tr('Ein Ziel? Einmal tippen genügt.','One destination? Tap once.'):tr('Quelle und Ziel einzeln antippen oder ziehen.','Tap source and target or drag the tile.')
+}
+function tap(i){
+ if(!a[i]||finished)return
+ if(pair(a,selected,i))return move(selected,i)
+ if(quick){
+  const targets=neighbors[a.length][i].filter(j=>pair(a,i,j))
+  if(targets.length===1)return move(i,targets[0])
+  if(!targets.length){pulse('invalid');return select(-1)}
+ }
+ if(!quick&&selected!==i&&(selected!==-1||!neighbors[a.length][i].some(j=>pair(a,i,j))))pulse('invalid')
+ select(selected===i?-1:i)
+}
+const fingers=new Map()
+function clearPointers(){
+ for(const p of fingers.values())p.b.removeAttribute('style')
+ fingers.clear()
+}
+function cancelPointers(){
+ clearPointers()
+ select(-1)
+}
+board.onpointerdown=e=>{
+ const b=e.target.closest('.tile')
+ if(!b||b.disabled||e.button!==0||finished)return
+ const first=fingers.values().next().value
+ if(first&&(first.done||first.type!=='touch'||e.pointerType!=='touch'||fingers.size>=2||e.timeStamp-first.time>180)){
+  cancelPointers()
+  return
+ }
+ board.setPointerCapture(e.pointerId)
+ const p={id:e.pointerId,x:e.clientX,y:e.clientY,b,i:+b.dataset.i,type:e.pointerType,time:e.timeStamp}
+ fingers.set(p.id,p)
+ if(first){
+  select(-1)
+  for(const finger of fingers.values())finger.b.classList.toggle('chosen',true)
+  if(!first.moved){
+   const preview=doubleMove(a,first,p)
+   if(preview.moves)for(const [,j] of preview.moves)board.children[j].classList.toggle('target',true)
+  }
+ }
+}
+board.onpointermove=e=>{
+ const d=fingers.get(e.pointerId)
+ if(!d||d.done)return
+ const x=e.clientX-d.x,y=e.clientY-d.y
+ if(!d.moved&&Math.hypot(x,y)<(d.type==='touch'?12:7))return
+ d.moved=true
+ if(fingers.size===1)select(d.i)
+ else for(const b of board.children)b.classList.toggle('target',false)
+ d.b.style.cssText='z-index:2;pointer-events:none;animation:none;transform:translate('+x+'px,'+y+'px) scale(1.03);box-shadow:0 6px 18px #1235'
+}
+board.onpointercancel=e=>{if(fingers.has(e.pointerId))cancelPointers()}
+board.onlostpointercapture=e=>{
+ const p=fingers.get(e.pointerId)
+ if(p&&!p.done)cancelPointers()
+}
+board.onpointerup=e=>{
+ const p=fingers.get(e.pointerId)
+ if(!p||p.done)return
+ p.done=true
+ p.b.removeAttribute('style')
+ const j=Number(document.elementFromPoint(e.clientX,e.clientY)?.dataset.i)
+ if(j!==p.i||p.moved)p.target=j
+ const contacts=Array.from(fingers.values())
+ if(contacts.some(x=>!x.done))return
+ clearPointers()
+ if(contacts.length===1){
+  if(p.target===undefined)tap(p.i)
+  else if(pair(a,p.i,j))move(p.i,j)
+  else{
+   if(j!==p.i)pulse('invalid')
+   select(-1)
+  }
+  return
+ }
+ select(-1)
+ const result=doubleMove(a,...contacts)
+ if(result.error){
+  pulse('invalid')
+  if(deadAt<0||!feedback)note.textContent=result.error
+  return
+ }
+ commit(result.next,result.moves)
+}
+window.onblur=cancelPointers
+$('undo').onclick=()=>{
+ if(!historyList.length||finished)return
+ if(deadAt>=0&&feedback!==0)historyList.length=deadAt+1
+ if(historyList.length-1<=deadAt)deadAt=-1
+ a=historyList.pop()
+ selected=-1
+ draw()
+}
+$('hint').onclick=()=>{
+ if(deadAt>=0){historyList.length=deadAt+1;$('undo').onclick();return}
+ assisted=true
+ const m=solve(a,memo)
+ if(!m||m===true)return
+ const [i,j]=m
+ select(i,j)
+ selected=-1
+ note.textContent=tr('Tipp · ','Hint · ')+a[i]+' '+(j-i===1?tr('nach rechts →','right →'):i-j===1?tr('nach links ←','left ←'):j>i?tr('nach unten ↓','down ↓'):tr('nach oben ↑','up ↑'))
+}
+$('reset').onclick=()=>load(first)
+$('again').onclick=()=>{modal.close();load(first)}
+$('prev').onclick=()=>step(-1)
+$('next').onclick=()=>step(1)
+for(const [size,id] of ['three','four','five'].entries()){
+ $(id).onclick=()=>{if(Math.floor(first/100)!==size)load(size*100+first%100)}
+}
+$('solo').onclick=()=>{if(sprint){sprint=false;load(first)}}
+$('sprint').onclick=()=>{if(!sprint){sprint=true;load(first)}}
+$('help').onclick=()=>dialog(ui('help'),tr(
+ 'Ziehe zwei gleiche Zahlen direkt nebeneinander oder übereinander zusammen. Mit Einmal-Tippen genügt bei genau einem gleichen Nachbarn ein Tipp auf die Quelle. Bei mehreren Nachbarn oder ausgeschalteter Funktion tippst du danach das Ziel an. Zwei Finger können gleichzeitig zwei getrennte Paare verschmelzen. Leere Felder bleiben leer. Schaffe eine einzige Kachel! Die Zeit läuft ab dem ersten gültigen Zug. Zurück lässt die Uhr weiterlaufen. Mit Tipp zählt die Runde nur zum Üben. Im 3er-Sprint folgen drei Rätsel ohne Pause. Neustart beginnt die ganze Serie von vorn. In den Einstellungen wählst du Fehlerfeedback: Aus, Warnung oder Lernen. Der Lernmodus markiert Quelle, Ziel und betroffene Zahlen. Tippe auf die Warnung, um den Fehler zurückzunehmen. Im Fehlertraining übst du gespeicherte Stellungen. Bestzeiten und Einstellungen bleiben in diesem Browser.',
+ 'Merge two equal horizontal or vertical neighbors. With single-tap merges, tap the source once when it has exactly one matching neighbor. With more than one neighbor or single-tap disabled, tap the destination next. Two fingers can merge two separate pairs at once. Empty cells stay empty. Finish with one tile! The timer starts on your first valid move. Undo keeps it running. Using a hint makes the run practice-only. A sprint consists of three puzzles without a break. Restart resets the whole sprint. In Settings choose error feedback: Off, Warning or Learn. Learn highlights the source, destination and affected tiles. Tap the warning to undo the mistake. Mistake practice lets you retry saved positions. Best times and settings stay in this browser.'
+ )+(motor?tr(' Vibration meldet gültige Züge kurz, ungültige doppelt, Sackgassen lang und den Abschluss dreifach.',' Vibration signals valid moves with one pulse, invalid moves with two, dead ends with a long pulse and completion with three. '):''))
+function openGame(){
+ if(review)resumeGame()
+ const hash=location.hash
+ sprint=hash==='#sprint'
+ load(hash==='#5'?200:sprint?0:levels[read('index')]?read('index'):0)
+ if(hash==='#5'||sprint)try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+}
+function refreshLanguage(){
+ language=languageFor(languagePreference,browserLanguages())
+ translateStatic()
+ $('modes').dataset.training=ui('training')
+ if(a){selected=-1;renderBoard()}
+}
+$('language').value=languagePreference
+$('language').onchange=()=>{
+ languagePreference=$('language').value
+ save('language',languagePreference)
+ refreshLanguage()
+}
+window.onlanguagechange=()=>{if(languagePreference==='auto')refreshLanguage()}
+$('settings-open').onclick=()=>{
+ cancelPointers()
+ $('settings').showModal()
+}
+$('settings-close').onclick=$('settings-done').onclick=()=>$('settings').close()
+window.onhashchange=openGame
+refreshLanguage()
+openGame()
+
+</script></html>

@@ -1,0 +1,161 @@
+const levels=LEVELS
+function pair(a,i,j){
+ const n=Math.sqrt(a.length)
+ return !!a[i]&&a[i]===a[j]&&Math.abs(i%n-j%n)+Math.abs(Math.floor(i/n)-Math.floor(j/n))===1
+}
+function merge(a,i,j){
+ const b=a.slice()
+ b[j]*=2
+ b[i]=0
+ return b
+}
+const neighbors={}
+for(const n of [3,4,5]){
+ const cells=Array.from({length:n*n},(_,i)=>i)
+ neighbors[n*n]=cells.map(i=>cells.filter(j=>Math.abs(i%n-j%n)+Math.abs(Math.floor(i/n)-Math.floor(j/n))===1))
+}
+function solve(a,memo=new Map()){
+ const key=a.join(',')
+ if(memo.has(key))return memo.get(key)
+ let count=0,min=Infinity
+ for(const x of a)if(x){count++;min=Math.min(min,x)}
+ if(count===1)return true
+ // Every smallest tile must meet a matching neighbor before any larger merge is needed.
+ const adj=neighbors[a.length]
+ let i=-1,degree=5
+ for(let k=0;k<a.length;k++)if(a[k]===min){
+  let d=0
+  for(const j of adj[k])if(a[j]===min)d++
+  if(!d)return false
+  if(d<degree){degree=d;i=k}
+ }
+ // No later merge can reconnect disconnected regions.
+ let seen=1<<i,queue=[i]
+ for(let k=0;k<queue.length;k++)for(const j of adj[queue[k]]){
+  if(a[j]&&!(seen&(1<<j))){seen|=1<<j;queue.push(j)}
+ }
+ if(queue.length!==count)return false
+ for(const j of adj[i])if(a[j]===min){
+  for(const [u,v] of [[i,j],[j,i]])if(solve(merge(a,u,v),memo)){
+   const move=[u,v]
+   memo.set(key,move)
+   return move
+  }
+ }
+ memo.set(key,false)
+ return false
+}
+
+// A component of values <= v can only lose mass in multiples of 2v.
+// Empty cells never refill and larger tiles never become smaller.
+function components(cells,limit){
+ const adj=neighbors[cells.length],seen=new Set(),parts=[]
+ for(let i=0;i<cells.length;i++){
+  if(!cells[i]||cells[i]>limit||seen.has(i))continue
+  const part=[i]
+  seen.add(i)
+  for(const k of part)for(const j of adj[k]){
+   if(cells[j]&&cells[j]<=limit&&!seen.has(j)){part.push(j);seen.add(j)}
+  }
+  parts.push(part)
+ }
+ return parts.sort((a,b)=>a.length-b.length)
+}
+function canPair(group,n){
+ const remaining=new Set(group)
+ function match(){
+  if(!remaining.size)return true
+  const i=remaining.values().next().value
+  remaining.delete(i)
+  for(const j of neighbors[n][i])if(remaining.delete(j)){
+   if(match())return true
+   remaining.add(j)
+  }
+  remaining.add(i)
+  return false
+ }
+ return match()
+}
+function diagnose(before,after,memo){
+ const from=before.findIndex((v,i)=>v&&!after[i])
+ const to=before.findIndex((v,i)=>after[i]>v)
+ const n=Math.sqrt(after.length),goal=after.reduce((s,v)=>s+v,0)
+ const reverse=!!solve(merge(before,to,from),memo)
+ const result=(kind,marked,title,text)=>({kind,marked,title,text,from,to,reverse})
+ const parts=components(after,goal)
+ if(parts.length>1)return result('split',parts[0],tr('Brett geteilt','Board disconnected'),tr('Das leere Feld trennt die markierten Kacheln vom Rest. Über eine Lücke kann keine Zahl mehr zur anderen Seite gelangen.','The empty space separates the highlighted tiles from the rest. No tile can cross the gap.'))
+ for(let v=1;v<goal;v*=2){
+  for(const group of components(after,v)){
+   const sum=group.reduce((s,i)=>s+after[i],0)
+   if(group.length===1){
+    const i=group[0]
+    const diagonal=after.findIndex((x,j)=>x===v&&Math.abs(i%n-j%n)===1&&Math.abs(Math.floor(i/n)-Math.floor(j/n))===1)
+    if(diagonal>=0)return result('diagonal',[i,diagonal],tr('Nur diagonal','Only diagonal'),tr('Die markierte '+v+' hat nur diagonal Kontakt zur anderen '+v+'. Direkt daneben ist kein passender Partner mehr möglich.','The highlighted '+v+' is only diagonally adjacent to the other '+v+'. No matching neighbor can form next to it.'))
+    return result('alone',group,tr('Partner fehlt','Missing partner'),tr('Die markierte '+v+' ist von leeren Feldern oder größeren Zahlen umgeben. Neben ihr kann keine weitere '+v+' entstehen.','The highlighted '+v+' is surrounded by empty cells or larger numbers. Another '+v+' cannot form next to it.'))
+   }
+   const equal=group.every(i=>after[i]===v)
+   if(sum%(2*v)){
+    if(equal)return result('odd',group,tr('Eine bleibt übrig','One left over'),tr('Die '+group.length+' markierten '+v+'er können nur untereinander Paare bilden. Für die letzte '+v+' fehlt dann ein Partner.','The '+group.length+' highlighted tiles of '+v+' can only pair with each other. The last '+v+' will have no partner.'))
+    return result('sum',group,tr('Gruppe abgeschnitten','Isolated group'),tr('Die markierten Zahlen ergeben '+sum+'. Aus dieser Gruppe kommen nur Werte ab '+2*v+' heraus. Beim Paaren bleibt der Wert '+sum%(2*v)+' übrig.','The highlighted numbers sum to '+sum+'. They can only combine into multiples of '+2*v+'. The value '+sum%(2*v)+' is left over.'))
+   }
+   if(equal&&!canPair(group,after.length))return result('pair',group,tr('Paare blockiert','Blocked pairs'),tr('Die Gruppe hat zwar '+group.length+' Kacheln, aber keine Aufteilung in benachbarte Paare. Mindestens zwei '+v+'er bleiben getrennt.','The group has '+group.length+' tiles but cannot be divided into adjacent pairs. At least two tiles of '+v+' remain unmatched.'))
+  }
+ }
+ const value=after[to]
+ const limit=ceiling(after)
+ const reason=tr('Du kannst nicht alle Zahlen auf mindestens '+(limit*2)+' bringen. ','You cannot merge every number up to at least '+(limit*2)+'. ')
+ if(reverse)return result('direction',[to],tr('Falsche Richtung','Wrong direction'),reason+tr('Ziehe die beiden '+before[from]+'er andersherum zusammen. Dann steht die '+value+' am richtigen Ende.','Merge the two '+before[from]+' tiles in the opposite direction. The '+value+' will then be at the correct end.'))
+ const valid=neighbors[before.length][from].filter(j=>pair(before,from,j)&&solve(merge(before,from,j),memo))
+ if(valid.length)return result('neighbor',[to,...valid],tr('Falscher Nachbar','Wrong neighbor'),reason+tr('Verbinde die '+before[from]+' am Pfeil mit einem anderen markierten Nachbarn.','Merge the '+before[from]+' at the arrow with another highlighted neighbor.'))
+ return result('order',[to],tr('Andere Paarung nötig','Different pair needed'),reason+tr('Dieses Paar scheitert in beiden Richtungen. Beginne mit einem anderen Paar.','This pair fails in either direction. Start with a different pair.'))
+}
+
+// Highest achievable minimum. Reordering disjoint merges lets us process
+// the smallest remaining value first, just as in solve().
+function ceiling(cells,cache=new Map()){
+ const key=cells.join(',')
+ if(cache.has(key))return cache.get(key)
+ const min=Math.min(...cells.filter(Boolean))
+ const i=cells.indexOf(min)
+ let top=min
+ for(const j of neighbors[cells.length][i])if(cells[j]===min){
+  top=Math.max(top,ceiling(merge(cells,i,j),cache),ceiling(merge(cells,j,i),cache))
+ }
+ cache.set(key,top)
+ return top
+}
+
+// Both sources refer to the unchanged board. Multiple assignments are fine
+// only when they leave exactly the same numbers on the same cells.
+function doubleMove(cells,p,q){
+ if(p.i===q.i)return {error:tr('Berühre zwei verschiedene Startfelder.','Touch two different source tiles.')}
+ const targets=(x,y)=>neighbors[cells.length][x.i].filter(j=>
+  j!==y.i&&pair(cells,x.i,j)&&(x.target===undefined||x.target===j))
+ const left=targets(p,q),right=targets(q,p)
+ if(!left.length||!right.length)return {error:tr('Für zwei Paare brauchst du vier verschiedene Kacheln.','Two merges require four distinct tiles.')}
+ let result
+ for(const j of left)for(const k of right){
+  if(j===k)continue
+  const next=merge(merge(cells,p.i,j),q.i,k)
+  if(result&&next.some((v,i)=>result.next[i]!==v))return {error:tr('Mehrere Ziele möglich. Ziehe beide Zahlen gezielt oder spiele einzeln.','Multiple destinations are possible. Drag both tiles to their targets or play them separately.')}
+  result={next,moves:[[p.i,j],[q.i,k]]}
+ }
+ return result||{error:tr('Beide Zahlen brauchen dasselbe Ziel. Wähle zwei getrennte Paare.','Both tiles need the same destination. Choose two separate pairs.')}
+}
+
+function explainDouble(before,after,actions,memo){
+ const [first,second]=actions
+ const a=merge(before,...first),b=merge(before,...second)
+ const safeA=!!solve(a,memo),safeB=!!solve(b,memo)
+ // Explain the combined board without assuming either intermediate board
+ // was solvable. A reverse move must be checked against the other merge.
+ const cause=diagnose(safeA?a:b,after,memo)
+ if(['order','neighbor','direction'].includes(cause.kind)){
+  const marked=actions.map(m=>m[1])
+  const text=safeA&&safeB?tr('Einzeln funktionieren beide Züge. Zusammen verhindern sie die Lösung. Spiele nur einen davon und ändere dann die Paarung.','Each move works on its own. Together they make the puzzle unsolvable. Play one and then choose a different pair.'):
+   !safeA&&!safeB?tr('Beide Teilzüge führen schon einzeln in eine Sackgasse. Wähle andere Ziele.','Both moves lead to dead ends on their own. Choose different destinations.'):
+   tr('Nur der Teilzug zur markierten '+after[marked[safeA?1:0]]+' verbaut die Lösung. Versuche den anderen zuerst.','Only the move to the highlighted '+after[marked[safeA?1:0]]+' blocks the solution. Try the other one first.')
+  return {marked:safeA===safeB?marked:[marked[safeA?1:0]],text,title:tr('Doppelzug prüfen','Check double move')}
+ }
+ return {...cause,reverse:false}
+}
