@@ -1,7 +1,8 @@
 const navigator={languages:['de-DE']}
 const assert=require('node:assert/strict'),fs=require('node:fs'),LEVELS=require('./levels.json')
 const nodes={},storage=new Map()
-let pending=null
+let pending=null,clock=0
+const performance={now:()=>clock}
 function element(){return {children:[],dataset:{},style:{setProperty(){}},classList:{toggle(){}},setAttribute(){},removeAttribute(){},replaceChildren(){this.children=[]},append(b){this.children.push(b)},querySelector:el,showModal(){this.open=true},close(){this.open=false}}}
 function el(id){return nodes[id]??=element()}
 const document={getElementById:el,createElement:element},window={},location={hash:''},setInterval=()=>{}
@@ -25,6 +26,12 @@ tap(4)
 assert.equal(a[5],4)
 assert(finished)
 assert.match(note.textContent,/verdoppelt/)
+// Restarting a solved step cancels the pending advance.
+$('reset').onclick()
+assert.equal(pending,null)
+assert.equal(lesson,0)
+assert(!finished)
+tap(4)
 flush()
 // Merging the wrong way splits the board and is explained, but not stored for practice.
 assert.equal(lesson,1)
@@ -51,15 +58,23 @@ assert.equal(el('h2').textContent,'Bereit!')
 assert.equal(storage.get('zt:index'),'0')
 assert.equal(read('best0'),0)
 // The tutorial can be replayed from the rules and left at any time; the game resumes.
+clock=1000
 tap(5);tap(8)
 const game=a.slice()
+clock=6000
 el('help').onclick()
 assert(el('rules').open)
 el('tutorial-start').onclick()
 assert(!el('rules').open)
 assert.equal(lesson,0)
+clock=36000
 el('practice').onclick()
 assert.equal(lesson,null)
+// Time spent in the tutorial does not count for the paused puzzle.
+assert.equal(elapsed,5000)
+assert.equal(start,31000)
+tick()
+assert.equal(elapsed,5000)
 assert.deepEqual(a,game)
 assert.equal(historyList.length,1)
 assert.equal(el('game').dataset.lesson,'no')

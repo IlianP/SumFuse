@@ -96,6 +96,7 @@ $('practice').onclick=()=>{
 }
 function offset(i,d){return i-i%100+(i%100+100+d)%100}
 function load(i){
+ clearTimeout(lessonTimer)
  index=first=i
  if(!review&&lesson===null)save('index',i)
  start=null
@@ -438,8 +439,9 @@ function endLesson(){
  clearTimeout(lessonTimer)
  lesson=null
  feedback=Number($('feedback').value)
+ // Exclude tutorial time from the paused puzzle's clock.
+ if(paused?.start!=null)paused.start=performance.now()-paused.elapsed
  resumeGame()
- if(start!==null)start=performance.now()-elapsed
 }
 function offerTutorial(){
  save('tutorial',1)
