@@ -85,7 +85,11 @@ const strings={
  export:['Exportieren','Export'],
  import:['Importieren','Import'],
  anchor:['Anker','Anchor'],
- anchorNote:['Eine große Zahl hält die Hälfte – drumherum muss alles in der richtigen Reihenfolge zu ihr wachsen.','One big number holds half – everything around it has to grow towards it in the right order.']
+ anchorNote:['Eine große Zahl hält die Hälfte – drumherum muss alles in der richtigen Reihenfolge zu ihr wachsen.','One big number holds half – everything around it has to grow towards it in the right order.'],
+ double:['×2','×2'],
+ doubleNote:['Ein ×2-Stein verdoppelt die Zahl, die mit ihm verschmilzt – in beide Richtungen, das Ergebnis landet im Zielfeld. Welche Zahl bekommt ihn?','A ×2 tile doubles the number it merges with – either way round, the result lands on the target. Which number gets it?'],
+ halve:['×2 und ÷2','×2 and ÷2'],
+ halveNote:['Dazu ein ÷2-Stein, der eine Zahl halbiert. Damit werden große Zahlen wieder klein.','Plus a ÷2 tile that halves a number. Big numbers can shrink again.']
 }
 function ui(key){return tr(...strings[key])}
 function translateStatic(){

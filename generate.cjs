@@ -3,6 +3,8 @@
 //   node generate.cjs          rewrite levels.json and grades.txt (dots 1–5)
 //   node generate.cjs --sort   only reorder levels.json by difficulty
 //   node generate.cjs --stats  print difficulty figures per collection
+//   node generate.cjs --ops    only (re)build the operator lab groups (×2, ÷2)
+//                              at the end and grade them against the catalogue
 // Every collection and lab group is ordered from easy to hard.
 // Puzzles are built backwards from a single tile, so every one is solvable.
 // No puzzle is a turned or mirrored copy of another.
@@ -62,6 +64,31 @@ function carve(mask,total,rand,exponent,starts){
  }
  return null
 }
+// Like carve, but some splits leave an operator behind: a number x comes
+// from x/2 and a ×2 tile, or from 2x and a ÷2 tile, in either cell.
+function carveOps(mask,total,rand,exponent,ops,cap){
+ const N=mask.length,adj=neighbors[N],cells=mask.flatMap((m,i)=>m?[i]:[])
+ for(let attempt=0;attempt<200;attempt++){
+  const a=new Array(N).fill(0),plan=new Array(cells.length).fill(0)
+  // Steps that place an operator, spread over the whole build-up.
+  const slots=Array.from({length:cells.length-1},(_,k)=>k+1).sort(()=>rand()-.5)
+  ops.forEach((o,k)=>plan[slots[k]]=o)
+  a[cells[Math.floor(rand()*cells.length)]]=total
+  for(let s=1;s<cells.length;s++){
+   const o=plan[s],options=[]
+   for(let i=0;i<N;i++)if(a[i]>(o===-1?0:1)&&(o!==-1||a[i]*2<=cap))for(const j of adj[i])if(mask[j]&&!a[j])options.push([i,j])
+   if(!options.length)break
+   const e=exponent()
+   const [i,j]=options[pick(rand,options.map(([i])=>a[i]**e))]
+   const v=o===-2?a[i]/2:o===-1?a[i]*2:a[i]/2
+   if(!o)a[i]=a[j]=v
+   else if(rand()<.5){a[j]=v;a[i]=o}
+   else{a[i]=v;a[j]=o}
+  }
+  if(cells.every(i=>a[i])&&ops.every(o=>a.includes(o)))return a
+ }
+ return null
+}
 // One big tile holds half of the total; the other half is spread around it
 // with small numbers, so the board has to be built up towards the anchor.
 function anchored(n,total,rand,exponent){
@@ -114,6 +141,14 @@ const totalFor=cells=>2**Math.round(Math.log2(cells*14))
 // A dead end is obvious when the board shows it right away: a gap splits
 // the tiles, a number has no possible partner or a group cannot pair up.
 function obvious(cells){
+ if(hasOps(cells)){
+  // Operators change the total: only gaps and a stranded smallest number count.
+  if(components(cells,Infinity).length>1)return true
+  const numbers=cells.filter(v=>v>0)
+  if(cells.includes(-1)||!numbers.length)return false
+  const min=Math.min(...numbers)
+  return cells.some((v,k)=>v===min&&!neighbors[cells.length][k].some(j=>cells[j]&&fits(v,cells[j])))
+ }
  const goal=cells.reduce((s,v)=>s+v,0)
  if(components(cells,goal).length>1)return true
  for(let v=1;v<goal;v*=2)for(const group of components(cells,v)){
@@ -132,9 +167,12 @@ function difficulty(level,runs=24,seed=1){
  for(let r=0;r<runs;r++){
   let a=level.slice(),log=0
   while(a.filter(Boolean).length>1){
-   const moves=legalMoves(a),v=Math.min(...moves.map(([i])=>a[i]))
-   const natural=moves.filter(([i,j])=>a[i]===v&&!obvious(merge(a,i,j)))
-   const safe=natural.filter(m=>solve(merge(a,...m),memo))
+   const moves=legalMoves(a),v=Math.min(...moves.flatMap(([i,j])=>[a[i],a[j]]).filter(x=>x>0))
+   // With operators the autopilot also plays the smallest number into an operator.
+   let natural=moves.filter(([i,j])=>(a[i]===v||a[j]===v&&a[i]<0)&&!obvious(merge(a,i,j)))
+   let safe=natural.filter(m=>solve(merge(a,...m),memo))
+   // A halving tile can make the smallest-first rule fail: then any move goes.
+   if(!safe.length){natural=moves;safe=moves.filter(m=>solve(merge(a,...m),memo))}
    steps++
    if(safe.length<natural.length)deep++
    log+=Math.log(safe.length/natural.length)
@@ -230,8 +268,35 @@ function build(){
   anchor:k=>()=>{const n=3+k%3;return distinct(anchored(n,[32,64,128][n-3],rand,balanced),3)}
  }
  for(const [name,count] of lab.groups){
+  if(opRecipes[name])continue
   for(let k=0;k<count;k++){
    out.push(hardest(recipes[name](k),name==='traps'?24:10,rand,seen))
+   process.stderr.write('.')
+  }
+  process.stderr.write(name+'\n')
+ }
+ return out
+}
+
+// Operator groups: ×2 on 3 × 3 to 5 × 5, then ×2 with ÷2 on small boards.
+const withNumbers=a=>a&&new Set(a.filter(v=>v>0)).size>=3?a:null
+const opRecipes={
+ double:(k,rand)=>{
+  const n=[3,3,3,3,3,3,4,4,4,4,4,4,4,5,5,5,5,5,5,5][k]
+  const ops=n===3?[-2,...(k%2?[-2]:[])]:n===4?[-2,-2]:[-2,-2,...(k%2?[-2]:[])]
+  return ()=>withNumbers(carveOps(full(n),{3:64,4:256,5:512}[n],rand,()=>.1+.9*rand(),ops,1024))
+ },
+ halve:(k,rand)=>{
+  const n=k<5?3:4
+  return ()=>withNumbers(carveOps(full(n),n===3?64:256,rand,()=>.1+.9*rand(),[-2,-1],n===3?128:512))
+ }
+}
+function buildOps(levels){
+ const lab=collections.find(c=>c.id==='lab'),seen=new Set(levels.map(key)),rand=random(2027),out=[]
+ for(const [name,count] of lab.groups){
+  if(!opRecipes[name])continue
+  for(let k=0;k<count;k++){
+   out.push(hardest(opRecipes[name](k,rand),name==='halve'?8:12,rand,seen))
    process.stderr.write('.')
   }
   process.stderr.write(name+'\n')
@@ -252,7 +317,27 @@ function stats(levels){
  }
 }
 
-if(process.argv.includes('--stats'))stats(LEVELS)
+if(process.argv.includes('--ops')){
+ // Keeps every other puzzle and its dots; the operator groups are graded
+ // against the cuts of the existing catalogue.
+ const lab=collections.find(c=>c.id==='lab')
+ const base=lab.start+lab.groups.filter(([name])=>!opRecipes[name]).reduce((s,[,n])=>s+n,0)
+ const kept=LEVELS.slice(0,base),fresh=buildOps(kept),scores=kept.map(grade).sort((x,y)=>x-y)
+ const cuts=[1,2,3,4].map(q=>scores[Math.floor(q*scores.length/5)])
+ const out=[],digits=[]
+ let at=0
+ for(const [name,count] of lab.groups.filter(([name])=>opRecipes[name])){
+  const part=fresh.slice(at,at+count).map((a,k)=>({a,k,g:grade(a)})).sort((x,y)=>x.g-y.g||x.k-y.k)
+  at+=count
+  out.push(...part.map(p=>p.a))
+  digits.push(...part.map(p=>1+cuts.filter(c=>p.g>=c).length))
+ }
+ fs.writeFileSync(__dirname+'/levels.json',JSON.stringify([...kept,...out])+'\n')
+ const dots=fs.readFileSync(__dirname+'/grades.txt','utf8').trim().slice(0,base)
+ fs.writeFileSync(__dirname+'/grades.txt',dots+digits.join('')+'\n')
+ console.log('levels',kept.length+out.length)
+}
+else if(process.argv.includes('--stats'))stats(LEVELS)
 else{
  const levels=keepDemo(sortByDifficulty(process.argv.includes('--sort')?LEVELS:build()))
  fs.writeFileSync(__dirname+'/levels.json',JSON.stringify(levels)+'\n')

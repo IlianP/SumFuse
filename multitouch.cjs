@@ -60,9 +60,7 @@ for(const cells of levels)for(let i=0;i<cells.length;i++)for(let j=i+1;j<cells.l
  const outcomes=new Set()
  for(const x of neighbors[cells.length][i])for(const y of neighbors[cells.length][j]){
   if(new Set([i,j,x,y]).size!==4||!pair(cells,i,x)||!pair(cells,j,y))continue
-  const b=cells.slice()
-  b[x]+=b[i];b[y]+=b[j];b[i]=b[j]=0
-  outcomes.add(b.join())
+  outcomes.add(merge(merge(cells,i,x),j,y).join())
  }
  assert.equal(!!r.next,outcomes.size===1)
  if(r.next){
