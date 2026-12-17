@@ -40,9 +40,20 @@ let first=0,recordKey,memo
 let drills=[],review=null,paused=null,deadAt=-1,required=0
 // Guided first-run lessons on small boards; null outside the tutorial.
 let lesson=null,lessonTimer
+// Catalogue 3: 300 puzzles per size, sorted from easy to hard. Progress, best times and
+// practice positions of an older catalogue point at other puzzles, so they go.
+const CATALOGUE='3',outdated=key=>/^zt:(solved\d?|best\d+|last\w+|index|drills)$/.test(key)
+try{
+ if(localStorage.getItem('zt:catalogue')!==CATALOGUE){
+  const keys=[]
+  for(let k=0;k<localStorage.length;k++)keys.push(localStorage.key(k))
+  for(const key of keys)if(outdated(key))localStorage.removeItem(key)
+  localStorage.setItem('zt:catalogue',CATALOGUE)
+ }
+}catch{}
 try{
  const stored=JSON.parse(localStorage.getItem('zt:drills')||'[]')
- if(Array.isArray(stored))drills=stored.filter(d=>Number.isInteger(d?.index)&&Array.isArray(d.cells)&&levels[d.index]?.length===d.cells.length&&d.cells.every(v=>Number.isInteger(v)&&v>=0&&v<=512)&&d.cells.filter(Boolean).length>1&&d.cells.reduce((x,y)=>x+y,0)===levels[d.index].reduce((x,y)=>x+y,0)&&solve(d.cells)).slice(0,30)
+ if(Array.isArray(stored))drills=stored.filter(d=>Number.isInteger(d?.index)&&Array.isArray(d.cells)&&puzzle(d.index)?.length===d.cells.length&&d.cells.every(v=>Number.isInteger(v)&&v>=0&&v<=puzzle(d.index).reduce((x,y)=>x+y,0))&&d.cells.filter(Boolean).length>1&&d.cells.reduce((x,y)=>x+y,0)===puzzle(d.index).reduce((x,y)=>x+y,0)&&solve(d.cells)).slice(0,30)
 }catch{}
 let feedback=1
 try{const f=localStorage.getItem('zt:feedback');if(['0','1','2'].includes(f))feedback=Number(f)}catch{}
@@ -54,6 +65,55 @@ $('feedback').onchange=()=>{
  draw()
 }
 $('alarm').onclick=()=>$('undo').onclick()
+// Progress per catalogue index and turn: 0 open, 1 solved with a hint,
+// 2 solved alone. A stored best time always counts as solved alone.
+let progress=''
+try{progress=localStorage.getItem('zt:solved')||''}catch{}
+function solvedState(i){return read('best'+i)?2:Number(progress[i])||0}
+function markSolved(i,state){
+ if(solvedState(i)>=state)return
+ const p=progress.padEnd(levels.length,'0')
+ progress=p.slice(0,i)+state+p.slice(i+1)
+ try{localStorage.setItem('zt:solved',progress)}catch{}
+}
+// A size shows its puzzles in stages of 100, from easy to hard: the next
+// stage opens once every puzzle of the previous ones is solved.
+function stages(c){
+ if(!c.stage)return 1
+ let t=1
+ while(t<c.count/c.stage&&Array.from({length:t*c.stage},(_,k)=>c.start+k).every(solvedState))t++
+ return t
+}
+function visible(c){return c.stage?stages(c)*c.stage:c.count}
+function position(i){return i-collectionOf(i).start}
+function atPosition(c,p){return c.start+p}
+let nerd=!!read('nerd')
+function setNerd(value){
+ nerd=value
+ $('nerd-toggle').setAttribute('aria-pressed',nerd)
+ $('nerd-toggle').setAttribute('aria-checked',nerd)
+}
+setNerd(nerd)
+$('nerd-toggle').onclick=()=>{
+ setNerd(!nerd)
+ save('nerd',nerd?1:0)
+ if(a)showNerd()
+}
+function seconds(ms){return (ms/1000).toFixed(1).replace('.',tr(',','.'))}
+// Optional figures above the board: legal moves, how many keep the puzzle
+// solvable, and the average time per action.
+function showNerd(){
+ const box=$('nerd')
+ if(!nerd||lesson!==null||review){box.textContent='';return}
+ const moves=finished?[]:legalMoves(a)
+ const safe=deadAt>=0?0:moves.filter(m=>solve(merge(a,...m),memo)).length
+ // The clock starts with the first action, so pace covers the gaps between actions.
+ const pace=historyList.length>1&&elapsed?seconds(elapsed/(historyList.length-1)):''
+ const parts=finished?[]:[tr(moves.length+' möglich',moves.length+' possible'),tr(safe+' lösbar',safe+' solvable')]
+ if(pace)parts.push(tr(pace+' s/Zug',pace+' s/move'))
+ box.textContent=parts.join(' · ')
+ box.title=tr('Mögliche Züge · davon lösbar · Zeit pro Zug','Possible moves · of which solvable · time per move')
+}
 function showDrillCount(){
  const countVisible=feedback!==0||finished||start===null
  $('practice').textContent=lesson!==null?tr('Tutorial beenden','End tutorial'):review?tr('Zurück zum Spiel','Back to game'):countVisible&&drills.length?tr('Fehlertraining · '+drills.length,'Mistake practice · '+drills.length):tr('Fehlertraining','Mistake practice')
@@ -94,16 +154,44 @@ $('practice').onclick=()=>{
   $('again').onclick=()=>modal.close()
  }else beginReview(drills[0])
 }
-function offset(i,d){return i-i%100+(i%100+100+d)%100}
+function offset(i,d){
+ const c=collectionOf(i),total=visible(c)
+ return atPosition(c,((position(i)+d)%total+total)%total)
+}
+function levelName(i){
+ const c=collectionOf(i)
+ let k=position(i)
+ for(const [group,count] of c.groups||[]){
+  if(k<count)return ui(group)+' '+(k+1)
+  k-=count
+ }
+ return tr('Rätsel ','Puzzle ')+(k+1)
+}
+// Difficulty dots 1–5 (grades.txt); 0 where the catalogue has none.
+function gradeOf(i){return Number(grades[i])||0}
+function dots(g){return '●'.repeat(g)+'○'.repeat(5-g)}
+function sizeName(c){return c.groups?ui('lab'):c.size+' × '+c.size}
+function gridIcon(c){
+ if(c.groups)return '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 5h10M17 5v11L8 32a3 3 0 0 0 3 4h18a3 3 0 0 0 3-4l-9-16V5M12 26h16"/></svg>'
+ let lines=''
+ for(let k=1;k<c.size;k++){
+  const x=(3+34*k/c.size).toFixed(1)
+  lines+='M'+x+' 3V37M3 '+x+'H37'
+ }
+ return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="7"/><path class="grid-lines" d="'+lines+'"/></svg><b>'+c.size+'</b>'
+}
 function load(i){
  clearTimeout(lessonTimer)
  index=first=i
- if(!review&&lesson===null)save('index',i)
+ if(!review&&lesson===null){
+  save('index',i)
+  save('last'+collectionOf(i).id,i+1)
+ }
  start=null
  elapsed=0
  assisted=false
  memo=new Map()
- a=(lesson!==null?lessons[lesson].cells:review?review.cells:levels[i]).slice()
+ a=(lesson!==null?lessons[lesson].cells:review?review.cells:puzzle(i)).slice()
  required=a.filter(Boolean).length-1
  deadAt=-1
  historyList=[]
@@ -124,10 +212,14 @@ function renderBoard(){
  $('bestLabel').textContent=review?tr('Offen','Remaining'):tr('Bestzeit','Best time')
  $('best').textContent=review?drills.length:record?fmt(record):'–'
  $('goal').textContent=a.reduce((s,v)=>s+v)
- $('label').textContent=tr('Rätsel '+(i%100+1),'Puzzle '+(i%100+1))
- $('three').setAttribute('aria-pressed',i<100)
- $('four').setAttribute('aria-pressed',i>=100&&i<200)
- $('five').setAttribute('aria-pressed',i>=200)
+ const c=collectionOf(i)
+ const grade=lesson===null?gradeOf(i):0
+ $('label').textContent=levelName(i)
+ $('label').dataset.dots=grade?dots(grade):''
+ $('label').setAttribute('aria-label',levelName(i)+(grade?tr(' · Schwierigkeit '+grade+' von 5',' · difficulty '+grade+' of 5'):'')+tr(' · alle Rätsel anzeigen',' · show all puzzles'))
+ $('size').innerHTML=gridIcon(c)
+ $('size').setAttribute('aria-label',ui('boardSize')+': '+sizeName(c))
+ $('size').title=ui('boardSize')
  board.style.setProperty('--n',Math.sqrt(a.length))
  tick()
  draw()
@@ -143,8 +235,16 @@ function dialog(title,body,win=false){
  ok.onclick=()=>{modal.close();if(win)step(1)}
  $('again').hidden=!win
  $('again').style.display=win?'flex':'none'
+ modal.opened=performance.now()
  modal.showModal()
 }
+// The tap that finishes a puzzle can be followed by a click on whatever
+// button now lies under the finger. Only clicks from a new touch count.
+let lastDown=0
+if(typeof document.addEventListener==='function')document.addEventListener('pointerdown',()=>{lastDown=performance.now()},true)
+if(typeof modal.addEventListener==='function')modal.addEventListener('click',e=>{
+ if(e.detail&&lastDown<modal.opened){e.stopPropagation();e.preventDefault()}
+},true)
 const gestures=new WeakMap()
 function draw(last=[]){
  clearPointers()
@@ -153,13 +253,19 @@ function draw(last=[]){
  $('fill').style.width=100*(lesson!==null?(lesson+(finished?1:0))/lessons.length:fraction)+'%'
  $('round').textContent=tr(steps+' / '+required+' Züge',steps+' / '+required+' moves')
  if(lesson!==null)$('round').textContent=tr('Schritt ','Step ')+(lesson+1)+' / '+lessons.length
- if(review)$('round').textContent=Math.sqrt(a.length)+' × '+Math.sqrt(a.length)+tr(' · Rätsel '+(index%100+1),' · Puzzle '+(index%100+1))
+ if(review){
+  const c=collectionOf(index)
+  $('round').textContent=(c.groups?'':sizeName(c)+' · ')+levelName(index)
+ }
  board.replaceChildren()
+ // Cells that are empty in the original puzzle are not part of the board.
+ const shape=lesson===null?puzzle(index):null
+ note.dataset.explain='no'
  a.forEach((v,i)=>{
   const b=document.createElement('button')
   b.dataset.v=v
   b.dataset.i=i
-  b.className='tile'+(last.includes(i)?' pop':'')
+  b.className='tile'+(last.includes(i)?' pop':'')+(shape&&!shape[i]?' void':'')
   b.disabled=!v||finished
   b.textContent=v||''
   b.setAttribute('aria-label',(v||tr('Leer','Empty'))+tr(', Zeile ',', row ')+(1+Math.floor(i/Math.sqrt(a.length)))+tr(', Spalte ',', column ')+(1+i%Math.sqrt(a.length)))
@@ -168,6 +274,7 @@ function draw(last=[]){
  })
  $('undo').disabled=!historyList.length||finished
  $('hint').disabled=finished
+ showNerd()
  const stuck=feedback!==0&&deadAt>=0
  $('game').dataset.alert=stuck?'yes':'no'
  $('cause').textContent=''
@@ -209,7 +316,7 @@ function draw(last=[]){
   note.textContent=finished?tr('Training beendet.','Practice complete.'):assisted?tr('Mit Tipp · Stellung bleibt zum Üben gespeichert.','Hint used · position stays in practice.'):tr('Löse die Stellung ohne Tipp, um sie abzuschließen.','Solve without a hint to complete this position.')
   return
  }
- note.textContent=finished?tr('Gelöst! Weiter mit dem Pfeil oben.','Solved! Use the arrow above to continue.'):assisted?tr('Übungsrunde · ohne Bestzeit','Practice run · no best time'):historyList.length?tr('Noch '+(a.filter(Boolean).length-1)+' Züge bis zum Ziel.','Moves remaining: '+(a.filter(Boolean).length-1)+'.'):index===200?tr('Zwei Finger · Tippe unten die äußeren der vier 4er gleichzeitig an.','Two fingers · tap the outer two of the four 4s at the bottom together.'):quick?tr('Ein Ziel? Einmal tippen. Bei mehreren das Ziel wählen.','One destination? Tap once. If several are possible, choose one.'):tr('Ziehe gleiche Nachbarn aufeinander oder tippe sie an.','Drag matching neighbors together or tap them.')
+ note.textContent=finished?tr('Gelöst! Weiter mit dem Pfeil oben.','Solved! Use the arrow above to continue.'):assisted?tr('Übungsrunde · ohne Bestzeit','Practice run · no best time'):historyList.length?tr('Noch '+(a.filter(Boolean).length-1)+' Züge bis zum Ziel.','Moves remaining: '+(a.filter(Boolean).length-1)+'.'):index===demo?tr('Zwei Finger · Tippe unten die äußeren der vier 4er gleichzeitig an.','Two fingers · tap the outer two of the four 4s at the bottom together.'):quick?tr('Ein Ziel? Einmal tippen. Bei mehreren das Ziel wählen.','One destination? Tap once. If several are possible, choose one.'):tr('Ziehe gleiche Nachbarn aufeinander oder tippe sie an.','Drag matching neighbors together or tap them.')
 }
 function select(i,target){
  selected=i
@@ -266,9 +373,14 @@ function commit(next,moves){
   }
   tick()
   start=null
+  const c=collectionOf(first),layers=stages(c)
+  markSolved(first,assisted?1:2)
   const better=!assisted&&(!record||elapsed<record)
   if(better){record=elapsed;save(recordKey,elapsed);$('best').textContent=fmt(elapsed)}
-  dialog(better?tr('Neue Bestzeit!','New best time!'):tr('Geschafft!','Solved!'),a[j]+tr(' in ',' in ')+fmt(elapsed)+tr(' · '+required+' Züge.',' · '+required+' moves.')+(assisted?tr(' Übungsrunde mit Tipp, ohne Bestzeit.',' Practice run with a hint, no best time.'):''),true)
+  const pace=nerd&&historyList.length>1?tr(' · '+seconds(elapsed/(historyList.length-1))+' s/Zug',' · '+seconds(elapsed/(historyList.length-1))+' s/move'):''
+  const range=layers*c.stage+1+'–'+(layers+1)*c.stage
+  const unlocked=stages(c)>layers?tr(' 🎉 Neu freigeschaltet: Rätsel '+range+' – eine Stufe schwerer.',' 🎉 Unlocked: puzzles '+range+' – one step harder.'):''
+  dialog(better?tr('Neue Bestzeit!','New best time!'):tr('Geschafft!','Solved!'),a[j]+tr(' in ',' in ')+fmt(elapsed)+tr(' · '+historyList.length+' Züge',' · '+historyList.length+' moves')+pace+'.'+(assisted?tr(' Übungsrunde mit Tipp, ohne Bestzeit.',' Practice run with a hint, no best time.'):'')+unlocked,true)
  }
  draw(destinations)
 }
@@ -387,13 +499,210 @@ $('hint').onclick=()=>{
  select(i,j)
  selected=-1
  note.textContent=tr('Tipp · ','Hint · ')+a[i]+' '+(j-i===1?tr('nach rechts →','right →'):i-j===1?tr('nach links ←','left ←'):j>i?tr('nach unten ↓','down ↓'):tr('nach oben ↑','up ↑'))
+ // Learn mode also says why this move and not another one.
+ if(feedback===2){
+  note.textContent+='\n'+explainHint(a,m,memo)
+  note.dataset.explain='yes'
+ }
 }
+// Tapping an explanation that covers the buttons puts it away.
+note.onclick=()=>{if(note.dataset.explain==='yes')draw()}
 $('reset').onclick=()=>load(first)
 $('again').onclick=()=>{modal.close();load(first)}
 $('prev').onclick=()=>step(-1)
 $('next').onclick=()=>step(1)
-for(const [size,id] of ['three','four','five'].entries()){
- $(id).onclick=()=>{if(Math.floor(first/100)!==size)load(size*100+first%100)}
+// Switching collections returns to the puzzle last played there, or else
+// to the first one not solved yet.
+function firstOpen(c){
+ for(let p=0;p<visible(c);p++)if(!solvedState(atPosition(c,p)))return atPosition(c,p)
+ return -1
+}
+function openCollection(c){
+ if(collectionOf(first)===c)return
+ const last=read('last'+c.id)-1
+ load(last>=0&&collectionOf(last)===c&&position(last)<visible(c)?last:firstOpen(c)<0?c.start:firstOpen(c))
+}
+const sizeMenu=$('size-menu')
+function closeSizes(){
+ sizeMenu.hidden=true
+ $('size').setAttribute('aria-expanded',false)
+}
+closeSizes()
+$('size').onclick=()=>{
+ if(!sizeMenu.hidden)return closeSizes()
+ cancelPointers()
+ const current=collectionOf(first)
+ sizeMenu.replaceChildren()
+ for(const c of collections){
+  const b=document.createElement('button')
+  b.setAttribute('role','menuitemradio')
+  b.setAttribute('aria-checked',c===current)
+  b.setAttribute('aria-label',sizeName(c))
+  b.title=sizeName(c)
+  b.innerHTML=gridIcon(c)
+  b.onclick=()=>{closeSizes();openCollection(c)}
+  sizeMenu.append(b)
+ }
+ sizeMenu.hidden=false
+ $('size').setAttribute('aria-expanded',true)
+}
+if(typeof document.addEventListener==='function'){
+ document.addEventListener('pointerdown',e=>{if(!sizeMenu.hidden&&!e.target.closest('#size-picker'))closeSizes()})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sizeMenu.hidden){closeSizes();$('size').focus()}})
+}
+// Overview of every puzzle in a collection, coloured by progress.
+const overview=$('levels')
+let shown
+function cell(i,number){
+ const b=document.createElement('button'),state=solvedState(i),best=read('best'+i)
+ b.textContent=number
+ b.dataset.state=state
+ if(i===first)b.setAttribute('aria-current',true)
+ b.setAttribute('aria-label',levelName(i)+' · '+ui(['legendOpen','legendHint','legendSolved'][state])+(best?' · '+fmt(best):''))
+ b.title=b.getAttribute('aria-label')
+ b.onclick=()=>{overview.close();if(i!==first)load(i)}
+ return b
+}
+function renderLevels(){
+ const tabs=$('level-tabs'),list=$('level-list')
+ tabs.replaceChildren()
+ for(const c of collections){
+  const b=document.createElement('button'),done=countSolved(c),total=visible(c)
+  b.className='level-tab'
+  b.setAttribute('role','tab')
+  b.setAttribute('aria-selected',c===shown)
+  b.setAttribute('aria-label',sizeName(c)+' · '+done+' / '+total)
+  b.innerHTML='<span>'+gridIcon(c)+'</span><small>'+done+'/'+total+'</small>'
+  b.onclick=()=>{shown=c;renderLevels()}
+  tabs.append(b)
+ }
+ const layers=stages(shown),total=visible(shown),done=countSolved(shown)
+ let hinted=0,sum=0,timed=0
+ for(let p=0;p<total;p++){
+  const i=atPosition(shown,p)
+  if(solvedState(i)===1)hinted++
+  const best=read('best'+i)
+  if(best){sum+=best;timed++}
+ }
+ $('level-summary').textContent=tr(done+' von '+total+' gelöst',done+' of '+total+' solved')+(hinted?tr(' · '+hinted+' mit Tipp',' · '+hinted+' with hint'):'')+(timed?tr(' · Ø Bestzeit ',' · avg. best ')+fmt(sum/timed):'')
+ list.replaceChildren()
+ if(shown.groups){
+  const intro=document.createElement('p')
+  intro.className='lab-intro'
+  intro.textContent=ui('labIntro')
+  list.append(intro)
+ }
+ // Lab groups, or one section per unlocked stage of a size.
+ const sections=shown.groups?shown.groups.map(([group,count])=>[ui(group),ui(group+'Note'),count]):
+  Array.from({length:layers},(_,t)=>[layers>1?tr('Rätsel ','Puzzles ')+(t*shown.stage+1)+'–'+(t+1)*shown.stage:null,t?tr('Schwerer als die Stufe davor.','Harder than the stage before.'):null,shown.stage])
+ let p=0
+ for(const [title,note,count] of sections){
+  const ids=Array.from({length:count},(_,k)=>atPosition(shown,p+k))
+  if(title){
+   const h=document.createElement('h3'),small=document.createElement('small')
+   h.textContent=title
+   small.textContent=ids.filter(solvedState).length+'/'+count
+   h.append(small)
+   list.append(h)
+  }
+  if(note){
+   const line=document.createElement('p')
+   line.textContent=note
+   list.append(line)
+  }
+  // The span of difficulty dots in this stage or group.
+  const span=ids.map(gradeOf).filter(Boolean)
+  if(span.length){
+   const low=Math.min(...span),high=Math.max(...span),line=document.createElement('p')
+   line.className='grade-range'
+   line.textContent=tr('Schwierigkeit ','Difficulty ')+dots(low)+(high>low?tr(' bis ',' to ')+dots(high):'')
+   line.setAttribute('aria-label',tr('Schwierigkeit ','Difficulty ')+low+(high>low?tr(' bis ',' to ')+high:'')+tr(' von 5',' of 5'))
+   list.append(line)
+  }
+  const grid=document.createElement('div')
+  grid.className='level-grid'
+  ids.forEach((i,k)=>grid.append(cell(i,shown.groups?k+1:p+k+1)))
+  list.append(grid)
+  p+=count
+ }
+ const next=firstOpen(shown),button=$('level-next')
+ button.hidden=next<0
+ button.textContent=tr('Nächstes offenes: ','Next open: ')+(next<0?'':levelName(next))
+ button.onclick=()=>{overview.close();if(next!==first)load(next)}
+}
+function countSolved(c){
+ let done=0
+ for(let p=0;p<visible(c);p++)if(solvedState(atPosition(c,p)))done++
+ return done
+}
+$('label').onclick=()=>{
+ cancelPointers()
+ closeSizes()
+ shown=collectionOf(first)
+ renderLevels()
+ overview.showModal()
+}
+$('levels-close').onclick=()=>overview.close()
+// Saved game: every zt: key of this browser. Importing merges, keeping the
+// better best time, the better solved state and the union of practice positions.
+function savedGame(){
+ const data={}
+ try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);if(key.startsWith('zt:'))data[key]=localStorage.getItem(key)}}catch{}
+ return {app:'SumFuse',version:2,data}
+}
+function mergeSave(current,incoming){
+ const out={...current}
+ for(const [key,value] of Object.entries(incoming)){
+  if(!key.startsWith('zt:')||typeof value!=='string')continue
+  const old=out[key]
+  if(old===undefined)out[key]=value
+  else if(/^zt:best\d+$/.test(key)){
+   const x=Number(old)||0,y=Number(value)||0
+   out[key]=String(x&&y?Math.min(x,y):x||y)
+  }else if(/^zt:solved\d?$/.test(key)){
+   let merged=''
+   for(let i=0;i<Math.max(old.length,value.length);i++)merged+=Math.max(Number(old[i])||0,Number(value[i])||0)
+   out[key]=merged
+  }else if(key==='zt:drills'){
+   try{
+    const list=[...JSON.parse(old),...JSON.parse(value)]
+    out[key]=JSON.stringify(list.filter((d,k)=>list.findIndex(e=>e.index===d.index&&String(e.cells)===String(d.cells))===k).slice(0,30))
+   }catch{out[key]=value}
+  }else out[key]=value
+ }
+ return out
+}
+$('export').onclick=async()=>{
+ const text=JSON.stringify(savedGame()),name='sumfuse-'+new Date().toLocaleDateString('sv')+'.json'
+ const file=typeof File==='function'?new File([text],name,{type:'application/json'}):null
+ // Phones get the share sheet, so the file can go straight to another device.
+ if(file&&navigator.canShare?.({files:[file]})){
+  try{await navigator.share({files:[file],title:'SumFuse'});return}catch(e){if(e?.name==='AbortError')return}
+ }
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([text],{type:'application/json'}))
+ link.download=name
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+$('import').onclick=()=>$('import-file').click()
+$('import-file').onchange=async()=>{
+ const file=$('import-file').files?.[0]
+ $('import-file').value=''
+ if(!file)return
+ let incoming
+ try{incoming=JSON.parse(await file.text())}catch{}
+ $('settings').close()
+ if(incoming?.app!=='SumFuse'||typeof incoming.data!=='object')return dialog(ui('saveGame'),tr('Diese Datei ist kein SumFuse-Spielstand.','This file is not a SumFuse saved game.'))
+ // A save from before the easy-to-hard order only brings its settings along.
+ const data={...incoming.data},older=data['zt:catalogue']!==CATALOGUE
+ if(older)for(const key of Object.keys(data))if(outdated(key))delete data[key]
+ const merged=mergeSave(savedGame().data,data)
+ try{for(const [key,value] of Object.entries(merged))localStorage.setItem(key,value)}catch{}
+ dialog(tr('Spielstand eingelesen','Saved game loaded'),older
+  ?tr('Die Datei stammt aus der Zeit vor der neuen Rätselreihenfolge: Übernommen sind nur die Einstellungen. Das Spiel lädt neu.','This file predates the new puzzle order, so only the settings were taken over. The game will reload.')
+  :tr('Fortschritt und Bestzeiten sind zusammengeführt. Das Spiel lädt neu.','Progress and best times have been merged. The game will reload.'))
+ modal.querySelector('.primary').onclick=()=>location.reload()
 }
 const rules=$('rules')
 $('help').onclick=()=>{
@@ -458,7 +767,7 @@ function openGame(){
  endLesson()
  if(review)resumeGame()
  const hash=location.hash
- load(hash==='#5'?200:levels[read('index')]?read('index'):0)
+ load(hash==='#5'&&demo>=0?demo:puzzle(read('index'))?read('index'):0)
  if(hash==='#5'||hash==='#sprint')try{history.replaceState(null,'',location.pathname+location.search)}catch{}
 }
 function refreshLanguage(){

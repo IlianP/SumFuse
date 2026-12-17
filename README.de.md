@@ -17,17 +17,20 @@ Verschmelze zwei gleiche, waagerecht oder senkrecht benachbarte Zahlen. Die Zahl
 
 ## Funktionen
 
-- 300 eigenständig generierte Rätsel, je 100 mit 3 × 3, 4 × 4 und 5 × 5 Kacheln.
+- 1.400 generierte Rätsel: 100 auf 3 × 3, je 300 auf 4 × 4 bis 7 × 7, dazu 100 experimentelle Labor-Rätsel in fünf Arten (Formen, Lücken, Kaskaden, Fallen, Anker). Jedes Set geht nach gemessener Schwierigkeit von leicht nach schwer; sie steht als 1–5 Punkte neben der Rätselnummer und als Spanne je Stufe in der Übersicht. Größere Bretter öffnen sich in Stufen zu je 100: Wer eine Stufe ganz löst, schaltet die nächste, schwerere frei. Kein Rätsel ist eine gedrehte oder gespiegelte Kopie eines anderen.
 - Einzelne Rätsel auf Zeit mit Bestzeit pro Rätsel – spiele so viele, wie du magst.
+- Kompakter Knopf für die Brettgröße und eine Rätselübersicht (Rätselnummer antippen), die zeigt, welche Rätsel du allein oder mit Tipp gelöst hast. Jede Größe merkt sich das zuletzt gespielte Rätsel.
 - Kurzes interaktives Tutorial beim ersten Start (überspringbar, jederzeit über ? wiederholbar) und eine kompakte, bebilderte Regelübersicht.
 - Optionale sofortige Sackgassenwarnungen und visualisierte Erklärungen der Fehlerursache.
 - Fehlertraining mit bis zu 30 lösbaren Stellungen unmittelbar vor einer Sackgasse.
-- Rückgängig, Neustart und Tipps. Mit Tipp zählt die Runde nicht für die Bestzeit.
+- Rückgängig, Neustart und Tipps. Mit Tipp zählt die Runde nicht für die Bestzeit. Im Lernmodus erklärt der Tipp auch, warum dieser Zug und kein anderer.
+- Optionaler Nerd-Modus: mögliche Züge, wie viele davon lösbar bleiben, und dein Tempo pro Zug, auch im Gewinnfenster.
+- Spielstand in den Einstellungen exportieren und importieren, um zwischen Geräten zu wechseln; beim Einlesen bleibt das bessere Ergebnis erhalten.
 - Deutsch und Englisch, automatisch nach Browsersprache oder manuell über die Einstellungen.
 - Haptisches Feedback auf unterstützten Touchgeräten.
 - Responsive Darstellung auf Smartphone und Desktop.
 
-Einstellungen, Übungsstellungen und Bestzeiten bleiben lokal im Browser gespeichert, getrennt nach Webadresse. Ein Konto ist nicht erforderlich.
+Einstellungen, Fortschritt, Übungsstellungen und Bestzeiten bleiben lokal im Browser gespeichert, getrennt nach Webadresse. Ein Konto ist nicht erforderlich.
 
 ## Lokal starten
 
@@ -45,7 +48,7 @@ python3 build.py
 - `game.js`: Spiellogik, Solver und Fehlererklärungen
 - `app.js`: Bedienung, Zeitmessung und lokaler Speicher
 - `i18n.js`: Übersetzungen
-- `levels.json`: Rätselkatalog, erzeugt mit `generate.py`
+- `levels.json`: Rätselkatalog, `grades.txt`: Schwierigkeitspunkte je Rätsel (Fünftel des ganzen Katalogs). `generate.cjs` erzeugt alle Rätsel und sortiert jedes Set von leicht nach schwer; 3 × 3 hat nur etwa 350 verschiedene Bretter, davon die Hälfte trivial, und behält deshalb die 100 schwersten (`--sort` sortiert nur um, `--stats` zeigt Schwierigkeitskennzahlen je Set). Schwierigkeit: wie unwahrscheinlich ein vorsichtiger Autopilot (kleinste Zahlen zuerst, offensichtliche Sackgassen meiden) durchkommt, plus der Anteil der Schritte mit versteckter Falle
 - `build.py`: erzeugt `SumFuse.html` und `worker.mjs` einschließlich Favicon
 
 Nach Änderungen an den Quellen neu bauen und testen:
@@ -59,10 +62,11 @@ node feedback.cjs
 node multitouch.cjs
 node haptics.cjs
 node i18n.cjs
+node progress.cjs
 node --check worker.mjs
 ```
 
-Optional kann mit Python Playwright und installiertem Chromium `python3 check.py` zur Oberflächenprüfung ausgeführt werden. Die Reihenfolge der Rätsel sollte stabil bleiben, damit vorhandene Bestzeiten weiterhin zum richtigen Rätsel gehören.
+Optional kann mit Python Playwright und installiertem Chromium `python3 check.py` zur Oberflächenprüfung ausgeführt werden. Die Reihenfolge der Rätsel sollte stabil bleiben, damit vorhandene Bestzeiten weiterhin zum richtigen Rätsel gehören: Neue Sammlungen werden nur angehängt.
 
 ## Hosting
 

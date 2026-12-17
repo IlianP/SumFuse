@@ -9,6 +9,8 @@ const localized=Object.assign(element(),{dataset:{i18n:'settings'}})
 const document={getElementById:el,documentElement:{},querySelectorAll:s=>s==='[data-i18n]'?[localized]:[],createElement:element,elementFromPoint:x=>el('board').children[x]},window={},location={hash:''},setInterval=()=>{}
 const localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,String(v))}
 eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+fs.readFileSync('app.js','utf8')+`
+// The checks below play this 3 × 3 board; the catalogue is regenerated, so place it.
+levels[0]=[64,2,2,32,4,2,16,4,2];load(0)
 assert.equal(languageFor('auto',['fr-FR','de-DE']),'de')
 assert.equal(languageFor('auto',['fr-FR']),'en')
 assert.equal(languageFor('en',['de-DE']),'en')
