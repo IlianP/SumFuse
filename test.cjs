@@ -29,16 +29,48 @@ assert.equal(new Set(levels.map(a=>a.join())).size,levels.length)
 const wide=new Array(36).fill(0);wide[0]=wide[35]=2
 assert.equal(solve(wide),false)
 for(let a of levels){
- const goal=a.reduce((s,x)=>s+x)
+ const ops=hasOps(a),goal=target(a)
  assert(Number.isInteger(Math.log2(goal)))
  const memo=new Map()
  while(a.filter(Boolean).length>1){
   const [i,j]=solve(a,memo)
   assert(pair(a,i,j))
   a=merge(a,i,j)
-  assert.equal(a.reduce((s,x)=>s+x),goal)
+  if(!ops)assert.equal(a.reduce((s,x)=>s+x),goal)
  }
  assert(a.includes(goal))
+}
+// Operator tiles: -2 doubles, -1 halves, in either direction; they never
+// merge with each other and never halve a 1.
+assert.deepEqual(merge([1,-2,0,0],0,1),[0,2,0,0])
+assert.deepEqual(merge([1,-2,0,0],1,0),[2,0,0,0])
+assert.deepEqual(merge([8,-1,0,0],0,1),[0,4,0,0])
+assert(!pair([-2,-2,0,0],0,1))
+assert(!pair([1,-1,0,0],0,1))
+// The LinkedIn example: 1 ×2 1 / · 4 1 / 16 ×2 4 ends in 32.
+const video=[1,-2,1,0,4,1,16,-2,4]
+assert(solve(video))
+assert.equal(target(video),32)
+// The pruned operator solver agrees with trying every move.
+function brute(a,memo=new Map()){
+ const k=a.join()
+ if(memo.has(k))return memo.get(k)
+ const left=a.filter(Boolean)
+ let ok=left.length===1?left[0]>0:legalMoves(a).some(m=>brute(merge(a,...m),memo))
+ memo.set(k,ok)
+ return ok
+}
+const lab=collections.at(-1)
+for(const a of levels.slice(lab.start,lab.start+lab.count).filter(a=>hasOps(a)&&a.length<=16)){
+ const memo=new Map()
+ let b=a
+ for(let s=0;s<4;s++){
+  const moves=legalMoves(b)
+  for(const m of moves)assert.equal(!!solve(merge(b,...m),memo),brute(merge(b,...m)))
+  if(!moves.length)break
+  b=merge(b,...moves[s%moves.length])
+ }
+ assert(!/undefined|NaN/.test(explainHint(a,solve(a),new Map())))
 }
 // Learn-mode hints name the partner, the direction and the dead ends.
 const start=levels[B0],memo=new Map(),hint=solve(start,memo)

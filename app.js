@@ -53,7 +53,7 @@ try{
 }catch{}
 try{
  const stored=JSON.parse(localStorage.getItem('zt:drills')||'[]')
- if(Array.isArray(stored))drills=stored.filter(d=>Number.isInteger(d?.index)&&Array.isArray(d.cells)&&puzzle(d.index)?.length===d.cells.length&&d.cells.every(v=>Number.isInteger(v)&&v>=0&&v<=puzzle(d.index).reduce((x,y)=>x+y,0))&&d.cells.filter(Boolean).length>1&&d.cells.reduce((x,y)=>x+y,0)===puzzle(d.index).reduce((x,y)=>x+y,0)&&solve(d.cells)).slice(0,30)
+ if(Array.isArray(stored))drills=stored.filter(d=>Number.isInteger(d?.index)&&Array.isArray(d.cells)&&puzzle(d.index)?.length===d.cells.length&&(hasOps(puzzle(d.index))?d.cells.every(v=>Number.isInteger(v)&&(v>=0||v in OPS)):d.cells.every(v=>Number.isInteger(v)&&v>=0&&v<=puzzle(d.index).reduce((x,y)=>x+y,0))&&d.cells.reduce((x,y)=>x+y,0)===puzzle(d.index).reduce((x,y)=>x+y,0))&&d.cells.filter(Boolean).length>1&&solve(d.cells)).slice(0,30)
 }catch{}
 let feedback=1
 try{const f=localStorage.getItem('zt:feedback');if(['0','1','2'].includes(f))feedback=Number(f)}catch{}
@@ -211,7 +211,7 @@ function renderBoard(){
 
  $('bestLabel').textContent=review?tr('Offen','Remaining'):tr('Bestzeit','Best time')
  $('best').textContent=review?drills.length:record?fmt(record):'–'
- $('goal').textContent=a.reduce((s,v)=>s+v)
+ $('goal').textContent=target(a,memo)
  const c=collectionOf(i)
  const grade=lesson===null?gradeOf(i):0
  $('label').textContent=levelName(i)
@@ -265,10 +265,10 @@ function draw(last=[]){
   const b=document.createElement('button')
   b.dataset.v=v
   b.dataset.i=i
-  b.className='tile'+(last.includes(i)?' pop':'')+(shape&&!shape[i]?' void':'')
+  b.className='tile'+(last.includes(i)?' pop':'')+(shape&&!shape[i]?' void':'')+(v<0?' op':'')
   b.disabled=!v||finished
-  b.textContent=v||''
-  b.setAttribute('aria-label',(v||tr('Leer','Empty'))+tr(', Zeile ',', row ')+(1+Math.floor(i/Math.sqrt(a.length)))+tr(', Spalte ',', column ')+(1+i%Math.sqrt(a.length)))
+  b.textContent=v?label(v):''
+  b.setAttribute('aria-label',(v?label(v):tr('Leer','Empty'))+tr(', Zeile ',', row ')+(1+Math.floor(i/Math.sqrt(a.length)))+tr(', Spalte ',', column ')+(1+i%Math.sqrt(a.length)))
   b.onclick=e=>{if(e.detail===0)tap(i)}
   board.append(b)
  })
@@ -316,7 +316,7 @@ function draw(last=[]){
   note.textContent=finished?tr('Training beendet.','Practice complete.'):assisted?tr('Mit Tipp · Stellung bleibt zum Üben gespeichert.','Hint used · position stays in practice.'):tr('Löse die Stellung ohne Tipp, um sie abzuschließen.','Solve without a hint to complete this position.')
   return
  }
- note.textContent=finished?tr('Gelöst! Weiter mit dem Pfeil oben.','Solved! Use the arrow above to continue.'):assisted?tr('Übungsrunde · ohne Bestzeit','Practice run · no best time'):historyList.length?tr('Noch '+(a.filter(Boolean).length-1)+' Züge bis zum Ziel.','Moves remaining: '+(a.filter(Boolean).length-1)+'.'):index===demo?tr('Zwei Finger · Tippe unten die äußeren der vier 4er gleichzeitig an.','Two fingers · tap the outer two of the four 4s at the bottom together.'):quick?tr('Ein Ziel? Einmal tippen. Bei mehreren das Ziel wählen.','One destination? Tap once. If several are possible, choose one.'):tr('Ziehe gleiche Nachbarn aufeinander oder tippe sie an.','Drag matching neighbors together or tap them.')
+ note.textContent=finished?tr('Gelöst! Weiter mit dem Pfeil oben.','Solved! Use the arrow above to continue.'):assisted?tr('Übungsrunde · ohne Bestzeit','Practice run · no best time'):historyList.length?tr('Noch '+(a.filter(Boolean).length-1)+' Züge bis zum Ziel.','Moves remaining: '+(a.filter(Boolean).length-1)+'.'):hasOps(a)?tr('Rechenstein: Zahl und ×2 verschmelzen in beide Richtungen, das Ergebnis landet im Ziel.','Operator: a number and ×2 merge either way, the result lands on the target.'):index===demo?tr('Zwei Finger · Tippe unten die äußeren der vier 4er gleichzeitig an.','Two fingers · tap the outer two of the four 4s at the bottom together.'):quick?tr('Ein Ziel? Einmal tippen. Bei mehreren das Ziel wählen.','One destination? Tap once. If several are possible, choose one.'):tr('Ziehe gleiche Nachbarn aufeinander oder tippe sie an.','Drag matching neighbors together or tap them.')
 }
 function select(i,target){
  selected=i
@@ -498,7 +498,7 @@ $('hint').onclick=()=>{
  const [i,j]=m
  select(i,j)
  selected=-1
- note.textContent=tr('Tipp · ','Hint · ')+a[i]+' '+(j-i===1?tr('nach rechts →','right →'):i-j===1?tr('nach links ←','left ←'):j>i?tr('nach unten ↓','down ↓'):tr('nach oben ↑','up ↑'))
+ note.textContent=tr('Tipp · ','Hint · ')+label(a[i])+' '+(j-i===1?tr('nach rechts →','right →'):i-j===1?tr('nach links ←','left ←'):j>i?tr('nach unten ↓','down ↓'):tr('nach oben ↑','up ↑'))
  // Learn mode also says why this move and not another one.
  if(feedback===2){
   note.textContent+='\n'+explainHint(a,m,memo)
