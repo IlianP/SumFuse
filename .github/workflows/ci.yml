@@ -22,7 +22,7 @@ jobs:
           git diff --exit-code -- SumFuse.html worker.mjs
       - name: Tests
         run: |
-          for t in test practice tutorial feedback multitouch haptics i18n; do
+          for t in test practice tutorial feedback multitouch haptics i18n progress; do
             echo "== $t"
             node "$t.cjs"
           done

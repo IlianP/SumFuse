@@ -89,7 +89,9 @@ const strings={
  double:['×2','×2'],
  doubleNote:['Ein ×2-Stein verdoppelt die Zahl, die mit ihm verschmilzt – in beide Richtungen, das Ergebnis landet im Zielfeld. Welche Zahl bekommt ihn?','A ×2 tile doubles the number it merges with – either way round, the result lands on the target. Which number gets it?'],
  halve:['×2 und ÷2','×2 and ÷2'],
- halveNote:['Dazu ein ÷2-Stein, der eine Zahl halbiert. Damit werden große Zahlen wieder klein.','Plus a ÷2 tile that halves a number. Big numbers can shrink again.']
+ halveNote:['Dazu ein ÷2-Stein, der eine Zahl halbiert. Damit werden große Zahlen wieder klein.','Plus a ÷2 tile that halves a number. Big numbers can shrink again.'],
+ ones:['Einsen','Ones'],
+ onesNote:['Fast nur Einsen und ein paar Lücken. Alle passen zu allen – welche Paare du bildest, entscheidet, ob die Zweier und Vierer später noch zueinanderfinden.','Almost only ones and a few gaps. Everything matches – which pairs you form decides whether the twos and fours can still meet later.']
 }
 function ui(key){return tr(...strings[key])}
 function translateStatic(){

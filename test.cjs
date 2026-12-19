@@ -72,6 +72,23 @@ for(const a of levels.slice(lab.start,lab.start+lab.count).filter(a=>hasOps(a)&&
  }
  assert(!/undefined|NaN/.test(explainHint(a,solve(a),new Map())))
 }
+// Ones (LinkedIn, 19 Dec): 2 1 1 · / 1 1 1 1 / 2 1 1 1 / · 1 1 1 ends in 16.
+const linkedIn=[2,1,1,0,1,1,1,1,2,1,1,1,0,1,1,1]
+assert(solve(linkedIn))
+// The ones group holds only small numbers, and the pruned solver agrees
+// with trying every move on its 4 × 4 boards.
+const [onesStart,onesCount]=lab.groups.reduce(([at,found],[name,n])=>found?[at,found]:name==='ones'?[at,n]:[at+n,0],[lab.start,0])
+assert.equal(onesCount,20)
+for(const a of levels.slice(onesStart,onesStart+onesCount)){
+ assert(a.every(v=>v>=0&&v<=4)&&a.filter(v=>v===1).length>=a.filter(v=>v>1).length)
+ if(a.length>16)continue
+ let b=a
+ for(let s=0;s<3;s++){
+  const moves=legalMoves(b),memo=new Map()
+  for(const m of moves)assert.equal(!!solve(merge(b,...m),memo),brute(merge(b,...m)))
+  b=merge(b,...moves[(s*7)%moves.length])
+ }
+}
 // Learn-mode hints name the partner, the direction and the dead ends.
 const start=levels[B0],memo=new Map(),hint=solve(start,memo)
 const text=explainHint(start,hint,memo)

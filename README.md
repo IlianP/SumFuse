@@ -17,7 +17,7 @@ Merge two equal, horizontally or vertically adjacent numbers. The destination do
 
 ## Features
 
-- 1,400 generated puzzles: 100 on 3 × 3, 300 each on 4 × 4 up to 7 × 7, plus 100 experimental lab puzzles in five types (shapes, gaps, cascades, traps, anchor). Every set runs from easy to hard by a measured difficulty, shown as 1–5 dots next to the puzzle number and as a span per stage in the overview. Larger sizes open in stages of 100: solve all of a stage to unlock the next, harder one. No puzzle is a turned or mirrored copy of another.
+- 1,450 generated puzzles: 100 on 3 × 3, 300 each on 4 × 4 up to 7 × 7, plus 150 experimental lab puzzles in eight types (shapes, gaps, cascades, traps, anchor, ×2, ×2 and ÷2, ones). In “ones” almost every tile is a 1: everything matches, so only the shape of the pairs decides whether the twos and fours can still meet. Every set runs from easy to hard by a measured difficulty, shown as 1–5 dots next to the puzzle number and as a span per stage in the overview. Larger sizes open in stages of 100: solve all of a stage to unlock the next, harder one. No puzzle is a turned or mirrored copy of another.
 - Individual timed puzzles with a personal best per puzzle – play as many as you like.
 - A compact board-size button and a puzzle overview (tap the puzzle number) showing which puzzles you solved on your own or with a hint. Each size remembers the puzzle you last played.
 - A short interactive tutorial on first launch (skippable, replayable from ?) and a compact illustrated rules overview.
