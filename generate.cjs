@@ -3,8 +3,8 @@
 //   node generate.cjs          rewrite levels.json and grades.txt (dots 1–5)
 //   node generate.cjs --sort   only reorder levels.json by difficulty
 //   node generate.cjs --stats  print difficulty figures per collection
-//   node generate.cjs --ops    only (re)build the operator lab groups (×2, ÷2)
-//                              at the end and grade them against the catalogue
+//   node generate.cjs --ops    only (re)build the lab groups appended later
+//                              (×2, ÷2, ones) and grade them against the catalogue
 // Every collection and lab group is ordered from easy to hard.
 // Puzzles are built backwards from a single tile, so every one is solvable.
 // No puzzle is a turned or mirrored copy of another.
@@ -98,6 +98,43 @@ function anchored(n,total,rand,exponent){
  if(a)a[at]=total/2
  return a
 }
+// Boards of ones (and a few twos), built top-down: a tile of value v at cell
+// p stands for a connected region whose tiles add up to v. The region is cut
+// into two connected halves worth v/2, one holding p, the other a neighbor q
+// of p. Played forward, each half fuses to one tile and the two meet at p
+// and q. Random masks rarely allow this, so callers retry.
+function bisect(mask,total,rand){
+ const adj=neighbors[mask.length],cells=mask.flatMap((m,i)=>m?[i]:[])
+ if(cells.length>total)return null
+ const a=new Array(mask.length).fill(0)
+ const connected=set=>{
+  const seen=new Set([set.values().next().value])
+  for(const k of seen)for(const j of adj[k])if(set.has(j)&&!seen.has(j))seen.add(j)
+  return seen.size===set.size
+ }
+ function split(region,p,v){
+  if(region.size===1){a[p]=v;return true}
+  const s=region.size,lo=Math.max(1,s-v/2),hi=Math.min(v/2,s-1),qs=adj[p].filter(j=>region.has(j))
+  for(let t=0;t<30;t++){
+   // Halves of about equal size keep slack on both sides; compact growth
+   // avoids thin strips, which cannot fuse to one tile.
+   const q=qs[Math.floor(rand()*qs.length)],size=Math.min(hi,Math.max(lo,Math.round(s/2+(rand()-.5)*s/4)))
+   const part=new Set([q]),front=adj[q].filter(j=>region.has(j)&&j!==p)
+   while(part.size<size&&front.length){
+    const j=front.splice(pick(rand,front.map(j=>(1+adj[j].filter(k=>part.has(k)).length)**3)),1)[0]
+    if(part.has(j))continue
+    part.add(j)
+    for(const k of adj[j])if(region.has(k)&&k!==p&&!part.has(k))front.push(k)
+   }
+   if(part.size<size)continue
+   const rest=new Set([...region].filter(i=>!part.has(i)))
+   if(connected(rest)&&split(rest,p,v/2)&&split(part,q,v/2))return true
+   for(const i of region)a[i]=0
+  }
+  return false
+ }
+ return split(new Set(cells),cells[Math.floor(rand()*cells.length)],total)?a:null
+}
 // Turns a square board by 90° clockwise, the given number of times.
 function rotate(a,turns){
  const n=Math.sqrt(a.length)
@@ -185,7 +222,7 @@ function difficulty(level,runs=24,seed=1){
 // Draws candidates and keeps the one the careful autopilot finds hardest.
 function hardest(make,count,rand,seen){
  let best=null
- for(let k=0;k<count;k++){
+ for(let k=0;k<count||!best;k++){
   const a=make()
   if(!a||seen.has(key(a)))continue
   const d=difficulty(a,16,Math.floor(rand()*1e9))
@@ -278,7 +315,8 @@ function build(){
  return out
 }
 
-// Operator groups: ×2 on 3 × 3 to 5 × 5, then ×2 with ÷2 on small boards.
+// Groups appended after the first lab release: ×2 on 3 × 3 to 5 × 5, then
+// ×2 with ÷2 on small boards, then boards of ones.
 const withNumbers=a=>a&&new Set(a.filter(v=>v>0)).size>=3?a:null
 const opRecipes={
  double:(k,rand)=>{
@@ -289,14 +327,33 @@ const opRecipes={
  halve:(k,rand)=>{
   const n=k<5?3:4
   return ()=>withNumbers(carveOps(full(n),n===3?64:256,rand,()=>.1+.9*rand(),[-2,-1],n===3?128:512))
+ },
+ // Almost only ones, a few twos and fixed gaps: 4 × 4 adds up to 16, 5 × 5
+ // to 32. Every number is equal, so only the shape of the pairs decides.
+ ones:k=>{
+  const [n,gaps]=[[4,0],[4,1],[4,1],[4,1],[4,2],[4,2],[4,2],[4,2],[4,2],[4,3],[4,3],[4,3],[4,3],[4,3],[5,1],[5,1],[5,1],[5,2],[5,2],[5,3]][k]
+  const rand=onesRand
+  return ()=>{
+   for(;;){
+    const mask=gaps?holes(n,gaps/(n*n),rand):full(n)
+    // A gap across a whole row or column only makes the board smaller.
+    const lines=Array.from({length:n},(_,r)=>[mask.slice(r*n,r*n+n),mask.filter((_,i)=>i%n===r)])
+    if(lines.flat().some(line=>!line.some(Boolean)))continue
+    const a=bisect(mask,n===4?16:32,rand)
+    if(a&&a.filter(v=>v===1).length>=a.filter(v=>v>1).length)return a
+   }
+  }
  }
 }
+// The ones group draws from its own stream, so the operator groups before it
+// come out exactly as before.
+const onesRand=random(2028)
 function buildOps(levels){
  const lab=collections.find(c=>c.id==='lab'),seen=new Set(levels.map(key)),rand=random(2027),out=[]
  for(const [name,count] of lab.groups){
   if(!opRecipes[name])continue
   for(let k=0;k<count;k++){
-   out.push(hardest(opRecipes[name](k,rand),name==='halve'?8:12,rand,seen))
+   out.push(hardest(opRecipes[name](k,rand),{halve:8,ones:4}[name]||12,name==='ones'?onesRand:rand,seen))
    process.stderr.write('.')
   }
   process.stderr.write(name+'\n')
