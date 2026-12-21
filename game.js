@@ -10,7 +10,7 @@ const collections=[
  {id:'6',size:6,count:300,stage:100},
  {id:'7',size:7,count:300,stage:100},
  // The lab stays last so that new experimental groups can be appended.
- {id:'lab',count:150,groups:[['shapes',20],['gaps',20],['cascade',20],['traps',20],['anchor',20],['double',20],['halve',10],['ones',20]]}
+ {id:'lab',count:170,groups:[['shapes',20],['gaps',20],['cascade',20],['traps',20],['anchor',20],['double',20],['halve',10],['ones',20],['leap',20]]}
 ]
 {
  let start=0

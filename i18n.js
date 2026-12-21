@@ -91,7 +91,9 @@ const strings={
  halve:['×2 und ÷2','×2 and ÷2'],
  halveNote:['Dazu ein ÷2-Stein, der eine Zahl halbiert. Damit werden große Zahlen wieder klein.','Plus a ÷2 tile that halves a number. Big numbers can shrink again.'],
  ones:['Einsen','Ones'],
- onesNote:['Fast nur Einsen und ein paar Lücken. Alle passen zu allen – welche Paare du bildest, entscheidet, ob die Zweier und Vierer später noch zueinanderfinden.','Almost only ones and a few gaps. Everything matches – which pairs you form decides whether the twos and fours can still meet later.']
+ onesNote:['Fast nur Einsen und ein paar Lücken. Alle passen zu allen – welche Paare du bildest, entscheidet, ob die Zweier und Vierer später noch zueinanderfinden.','Almost only ones and a few gaps. Everything matches – which pairs you form decides whether the twos and fours can still meet later.'],
+ leap:['Sprünge','Leaps'],
+ leapNote:['Eine oder zwei Zahlenstufen fehlen ganz, zum Beispiel die 8. Die kleinen Zahlen passen zu keiner großen: Sie müssen erst unter sich zu einer großen zusammenwachsen – und dabei direkt neben ihr ankommen.','One or two steps of the number ladder are missing, for example the 8. The small numbers match none of the big ones: they first have to grow into a big one among themselves – and arrive right next to it.']
 }
 function ui(key){return tr(...strings[key])}
 function translateStatic(){

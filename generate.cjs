@@ -4,7 +4,7 @@
 //   node generate.cjs --sort   only reorder levels.json by difficulty
 //   node generate.cjs --stats  print difficulty figures per collection
 //   node generate.cjs --ops    only (re)build the lab groups appended later
-//                              (×2, ÷2, ones) and grade them against the catalogue
+//                              (×2, ÷2, ones, leaps) and grade them against the catalogue
 // Every collection and lab group is ordered from easy to hard.
 // Puzzles are built backwards from a single tile, so every one is solvable.
 // No puzzle is a turned or mirrored copy of another.
@@ -86,6 +86,29 @@ function carveOps(mask,total,rand,exponent,ops,cap){
    else{a[i]=v;a[j]=o}
   }
   if(cells.every(i=>a[i])&&ops.every(o=>a.includes(o)))return a
+ }
+ return null
+}
+// Like carve, but no number strictly between low and high may stay on the
+// board: a tile inside that band is always split next. The small numbers
+// then match none of the big ones and have to grow past the missing steps
+// among themselves. Most attempts get stuck, so callers retry.
+function carveLeap(mask,total,rand,low,high){
+ const N=mask.length,adj=neighbors[N],cells=mask.flatMap((m,i)=>m?[i]:[])
+ const band=v=>v>low&&v<high
+ for(let attempt=0;attempt<300;attempt++){
+  const a=new Array(N).fill(0)
+  a[cells[Math.floor(rand()*cells.length)]]=total
+  for(let s=1;s<cells.length;s++){
+   let options=[]
+   for(let i=0;i<N;i++)if(a[i]>1)for(const j of adj[i])if(mask[j]&&!a[j])options.push([i,j])
+   if(a.some(band))options=options.filter(([i])=>band(a[i]))
+   if(!options.length)break
+   const e=.1+.9*rand()
+   const [i,j]=options[pick(rand,options.map(([i])=>a[i]**e))]
+   a[i]=a[j]=a[i]/2
+  }
+  if(cells.every(i=>a[i])&&!a.some(band)&&a.some(v=>v>=high)&&a.some(v=>v&&v<=low))return a
  }
  return null
 }
@@ -343,17 +366,42 @@ const opRecipes={
     if(a&&a.filter(v=>v===1).length>=a.filter(v=>v>1).length)return a
    }
   }
+ },
+ // One or two steps of the ladder are missing altogether (LinkedIn, 21 Dec:
+ // 1, 2 and 4 around a 16, no 8). Per puzzle: size, total, largest small
+ // number, smallest big number, gaps.
+ leap:k=>{
+  const [n,total,low,high,gaps]=[
+   [4,32,2,8,2],[4,32,4,16,2],[4,32,1,4,2],[4,64,1,4,0],[4,64,2,8,0],[4,64,4,16,0],[4,64,4,16,0],[4,32,4,16,1],
+   [4,64,1,8,3],[4,32,2,16,2],[4,64,4,32,0],
+   [5,64,4,16,0],[5,128,4,16,0],[5,128,2,8,0],[5,256,8,32,0],[5,64,2,8,0],[5,128,2,16,0],[5,256,4,32,0],
+   [6,512,8,32,0],[6,256,4,16,0]][k]
+  const rand=leapRand
+  return ()=>{
+   const a=carveLeap(gaps?holes(n,gaps/(n*n),rand):full(n),total,rand,low,high)
+   return a&&!smallSeen.has(smallKey(a))?a:null
+  }
  }
 }
-// The ones group draws from its own stream, so the operator groups before it
-// come out exactly as before.
-const onesRand=random(2028)
+// The small numbers of a leap board with the big ones blanked out. Two
+// boards that agree in this play the same until the very last merges, and
+// so does a ones board whose gap merely holds a big number.
+const smallSeen=new Set()
+function smallKey(a){
+ const values=[...new Set(a.filter(Boolean))].sort((x,y)=>x-y)
+ const big=values.find((v,k)=>k&&v>2*values[k-1])||Infinity
+ return key(a.map(v=>v<big?v:0))
+}
+// The ones and leap groups each draw from their own stream, so the groups
+// before them come out exactly as before.
+const onesRand=random(2028),leapRand=random(2029)
 function buildOps(levels){
  const lab=collections.find(c=>c.id==='lab'),seen=new Set(levels.map(key)),rand=random(2027),out=[]
  for(const [name,count] of lab.groups){
   if(!opRecipes[name])continue
   for(let k=0;k<count;k++){
-   out.push(hardest(opRecipes[name](k,rand),{halve:8,ones:4}[name]||12,name==='ones'?onesRand:rand,seen))
+   out.push(hardest(opRecipes[name](k,rand),{halve:8,ones:4,leap:6}[name]||12,{ones:onesRand,leap:leapRand}[name]||rand,seen))
+   if(name==='ones'||name==='leap')smallSeen.add(smallKey(out.at(-1)))
    process.stderr.write('.')
   }
   process.stderr.write(name+'\n')

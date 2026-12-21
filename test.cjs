@@ -89,6 +89,32 @@ for(const a of levels.slice(onesStart,onesStart+onesCount)){
   b=merge(b,...moves[(s*7)%moves.length])
  }
 }
+const leapStart=onesStart+onesCount
+// Leaps (LinkedIn, 21 Dec): 1 1 · · / 1 2 16 1 / 1 2 4 1 / · · 1 1 has no 8.
+assert(solve([1,1,0,0,1,2,16,1,1,2,4,1,0,0,1,1]))
+// In the leap group at least one step between the smallest and the largest
+// number is missing: nothing on the board equals twice the largest small
+// number. No two boards share their small numbers, nor with a ones board.
+const smallParts=new Set(levels.slice(onesStart,leapStart).map(a=>a.join()))
+assert.deepEqual(lab.groups.at(-1),['leap',20])
+assert.equal(leapStart+20,levels.length)
+for(const a of levels.slice(leapStart)){
+ const values=[...new Set(a.filter(Boolean))].sort((x,y)=>x-y)
+ const jump=values.findIndex((v,k)=>k&&v>2*values[k-1])
+ assert(jump>0,'no missing step in '+a)
+ const small=a.map(v=>v<values[jump]?v:0).join()
+ assert(!smallParts.has(small),'small numbers repeat in '+a)
+ smallParts.add(small)
+ assert(solve(a))
+ if(a.length>16)continue
+ let b=a
+ for(let s=0;s<3;s++){
+  const moves=legalMoves(b),memo=new Map()
+  for(const m of moves)assert.equal(!!solve(merge(b,...m),memo),brute(merge(b,...m)))
+  b=merge(b,...solve(b))
+ }
+ assert(!/undefined|NaN/.test(explainHint(a,solve(a),new Map())))
+}
 // Learn-mode hints name the partner, the direction and the dead ends.
 const start=levels[B0],memo=new Map(),hint=solve(start,memo)
 const text=explainHint(start,hint,memo)
