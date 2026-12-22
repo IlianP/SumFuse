@@ -100,9 +100,11 @@ for(const c of collections.slice(0,3)){
  assert(!assisted)
  finishBoard()
  assert(finished&&read('best'+(end))>0)
- assert.equal(el('.primary').textContent,'Nächstes Rätsel')
- el('.primary').onclick()
+ // The solved board stays until the celebration ends or a tap skips it.
+ assert.equal(index,end)
+ skipCheer()
  assert.equal(index,base)
+ assert(!finished&&result)
  assert.equal(read('index'),base)
 }
 let worst=0

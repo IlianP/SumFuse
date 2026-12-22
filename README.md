@@ -24,6 +24,7 @@ Merge two equal, horizontally or vertically adjacent numbers. The destination do
 - Optional immediate dead-end warnings and visual explanations of why a move blocks the solution.
 - Mistake practice: revisit up to 30 solvable positions immediately before a dead end.
 - Undo, restart and hints. Using a hint excludes that run from personal-best scoring. In learn mode, a hint also explains why this move and not another.
+- When you solve a puzzle, its last number bursts into the tiles the puzzle began with, a little differently each time, and the next puzzle drops straight onto the board. Time and best time stay below it, and “Again” takes you back. Tap to skip the animation; it can be switched off in the settings and is off when your device reduces motion.
 - Optional nerd mode: possible moves, how many of them keep the puzzle solvable, and your pace per move, also shown when you finish a puzzle.
 - Export and import your saved game in Settings to move progress between devices; importing keeps the better result.
 - English and German, automatically selected from browser preferences or manually in Settings.

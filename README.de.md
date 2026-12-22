@@ -19,12 +19,13 @@ Verschmelze zwei gleiche, waagerecht oder senkrecht benachbarte Zahlen. Die Zahl
 
 - 1.570 generierte Rätsel: 100 auf 3 × 3, je 330 auf 4 × 4 bis 7 × 7, dazu 150 experimentelle Labor-Rätsel in acht Arten (Formen, Lücken, Kaskaden, Fallen, Anker, ×2, ×2 und ÷2, Einsen). Bei „Einsen“ ist fast jede Kachel eine 1: Alles passt zu allem, nur die Form der Paare entscheidet, ob Zweier und Vierer später noch zueinanderfinden. Jedes Set geht nach gemessener Schwierigkeit von leicht nach schwer; sie steht als 1–5 Punkte neben der Rätselnummer und als Spanne je Stufe in der Übersicht. Größere Bretter öffnen sich in Stufen zu je 110: Wer 100 Rätsel einer Stufe löst, schaltet die nächste, schwerere frei. Auf 4 × 4 bis 7 × 7 fehlen in etwa jedem elften Rätsel gezielt ein oder zwei Zahlenstufen (etwa die 8 zwischen 4 und 16): Die kleinen Zahlen müssen dann erst unter sich über die Lücke wachsen. Kein Rätsel ist eine gedrehte oder gespiegelte Kopie eines anderen.
 - Einzelne Rätsel auf Zeit mit Bestzeit pro Rätsel – spiele so viele, wie du magst.
+- Nach jedem gelösten Rätsel platzt die letzte Zahl in die Kacheln, mit denen es begann, jedes Mal etwas anders, und das nächste Rätsel fällt direkt ins Brett. Zeit und Bestzeit stehen darunter, „Nochmal“ führt zurück. Antippen überspringt die Animation; sie lässt sich in den Einstellungen abschalten und entfällt bei „Bewegung reduzieren“.
 - Kompakter Knopf für die Brettgröße und eine Rätselübersicht (Rätselnummer antippen), die zeigt, welche Rätsel du allein oder mit Tipp gelöst hast. Jede Größe merkt sich das zuletzt gespielte Rätsel.
 - Kurzes interaktives Tutorial beim ersten Start (überspringbar, jederzeit über ? wiederholbar) und eine kompakte, bebilderte Regelübersicht.
 - Optionale sofortige Sackgassenwarnungen und visualisierte Erklärungen der Fehlerursache.
 - Fehlertraining mit bis zu 30 lösbaren Stellungen unmittelbar vor einer Sackgasse.
 - Rückgängig, Neustart und Tipps. Mit Tipp zählt die Runde nicht für die Bestzeit. Im Lernmodus erklärt der Tipp auch, warum dieser Zug und kein anderer.
-- Optionaler Nerd-Modus: mögliche Züge, wie viele davon lösbar bleiben, und dein Tempo pro Zug, auch im Gewinnfenster.
+- Optionaler Nerd-Modus: mögliche Züge, wie viele davon lösbar bleiben, und dein Tempo pro Zug, auch in der Ergebniszeile.
 - Spielstand in den Einstellungen exportieren und importieren, um zwischen Geräten zu wechseln; beim Einlesen bleibt das bessere Ergebnis erhalten.
 - Deutsch und Englisch, automatisch nach Browsersprache oder manuell über die Einstellungen.
 - Haptisches Feedback auf unterstützten Touchgeräten.
