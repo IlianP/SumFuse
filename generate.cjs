@@ -7,7 +7,8 @@
 //                              (×2, ÷2, ones) and grade them against the catalogue
 //   node generate.cjs --leaps  only (re)build the leap puzzles of 4 × 4 to 7 × 7
 //                              and their places by difficulty (mix.json); run it
-//                              last, after any of the other rebuilds
+//                              after any of the rebuilds above
+//   node generate.cjs --gaps   the same for the gap puzzles; run it last
 // Every collection and lab group is ordered from easy to hard.
 // Puzzles are built backwards from a single tile, so every one is solvable.
 // No puzzle is a turned or mirrored copy of another.
@@ -16,7 +17,7 @@ const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads')
 const navigator={languages:['de']},LEVELS=JSON.parse(fs.readFileSync(__dirname+'/levels.json','utf8'))
 // The engine's functions (solve, merge, components, canPair, legalMoves) are
 // declared in this scope by eval; its constants are handed over explicitly.
-eval(fs.readFileSync(__dirname+'/i18n.js','utf8')+'\n'+fs.readFileSync(__dirname+'/game.js','utf8')+'\nglobalThis.engine={neighbors,collections,DEMO}')
+eval(fs.readFileSync(__dirname+'/i18n.js','utf8')+'\n'+fs.readFileSync(__dirname+'/game.js','utf8').replace('/*MIX*/[]',fs.readFileSync(__dirname+'/mix.json','utf8').trim())+'\nglobalThis.engine={neighbors,collections,DEMO}')
 const {neighbors,collections,DEMO}=engine
 
 function random(seed){
@@ -172,16 +173,14 @@ function rotate(a,turns){
  }
  return a.slice()
 }
-// The same key for all eight turned and mirrored copies of a board.
-function key(a){
- const n=Math.sqrt(a.length),mirror=b=>b.map((_,i)=>b[Math.floor(i/n)*n+n-1-i%n])
- let best=null
- for(const b of [a,mirror(a)])for(let t=0;t<4;t++){
-  const k=rotate(b,t).join()
-  if(best===null||k<best)best=k
- }
- return best
+// All eight turned and mirrored copies of a board, and one key for them.
+function copies(a){
+ const n=Math.sqrt(a.length),mirror=a.map((_,i)=>a[Math.floor(i/n)*n+n-1-i%n])
+ return [a,mirror].flatMap(b=>[0,1,2,3].map(t=>rotate(b,t)))
 }
+function key(a){return copies(a).map(b=>b.join()).reduce((x,y)=>y<x?y:x)}
+// The number of cells in which two boards differ, however they are turned.
+function distance(a,b){return Math.min(...copies(a).map(c=>c.reduce((s,v,i)=>s+(v!==b[i]),0)))}
 function connectedMask(mask){
  const adj=neighbors[mask.length],start=mask.indexOf(1),seen=new Set([start])
  for(const k of seen)for(const j of adj[k])if(mask[j]&&!seen.has(j))seen.add(j)
@@ -414,50 +413,75 @@ async function spread(jobs){
  }))
  return out
 }
-async function buildLeaps(){
- const base=collections.reduce((s,c)=>s+c.count,0),kept=LEVELS.slice(0,base),seen=new Set(kept.map(key))
- const main=collections.find(c=>c.id==='lab').start+100,parts=[]
- for(let at=0;at<main;at+=20)parts.push({grade:kept.slice(at,at+20)})
- const sized=collections.filter(c=>c.leaps),pools=sized.flatMap(c=>Array.from({length:POOL[c.size][0]},(_,k)=>({size:c.size,seed:2100+100*c.size+k,count:POOL[c.size][1]})))
+// Gap puzzles (LinkedIn, 22 Dec: fifteen tiles around one gap, eight of them
+// ones, adding up to 32): fixed gaps, many ones and a small total.
+function gapPool(size,seed,count){
+ const rand=random(seed),out=[],top={4:32,5:64,6:128,7:256}[size]
+ while(out.length<count){
+  const mask=holes(size,(1+Math.floor(rand()*(size-2)))/(size*size),rand)
+  // A gap across a whole row or column only makes the board smaller.
+  if(Array.from({length:size},(_,r)=>r).some(r=>!mask.some((m,i)=>m&&i%size===r)||!mask.some((m,i)=>m&&Math.floor(i/size)===r)))continue
+  const a=carve(mask,top*(rand()<.7?1:2),rand,()=>.1+.9*rand())
+  if(!a||a.filter(v=>v===1).length<.4*a.filter(Boolean).length||new Set(a.filter(Boolean)).size<3)continue
+  out.push({a,g:grade(a)})
+ }
+ return out
+}
+// The kinds of puzzles mixed into the sizes later, in catalogue order: worker
+// runs and candidates per run by size, first seed, what must not repeat, and
+// whether two of a kind have to differ in at least as many cells as a row has.
+const MIXED={
+ leaps:{pool:leapPool,runs:{4:[8,400],5:[8,120],6:[8,50],7:[8,30]},seed:2100,marks:a=>[key(a),key(smallPart(a))]},
+ gaps:{pool:gapPool,runs:{4:[8,300],5:[8,80],6:[12,30],7:[12,25]},seed:3100,marks:a=>[key(a)],apart:true}
+}
+// Rebuilds one kind. Everything before it stays; kinds after it are dropped,
+// because their places depend on it.
+async function buildMixed(kind){
+ const {runs,seed,marks,apart}=MIXED[kind],kinds=Object.keys(MIXED),before=kinds.slice(0,kinds.indexOf(kind))
+ const sized=collections.filter(c=>c[kind]),base=collections.reduce((s,c)=>s+c.count+before.reduce((n,b)=>n+(c[b]||0),0),0)
+ const kept=LEVELS.slice(0,base),seen=new Set(kept.flatMap(marks))
+ const parts=[],pools=sized.flatMap(c=>Array.from({length:runs[c.size][0]},(_,k)=>({kind,size:c.size,seed:seed+100*c.size+k,count:runs[c.size][1]})))
+ for(let at=0;at<base;at+=20)parts.push({grade:kept.slice(at,at+20)})
  // The slow big boards go first so that no core idles at the end.
  const done=await spread([...pools.slice().reverse(),...parts])
  const drawn=done.slice(0,pools.length).reverse(),scores=done.slice(pools.length).flat()
- const sorted=scores.slice().sort((x,y)=>x-y),cuts=[1,2,3,4].map(q=>sorted[Math.floor(q*sorted.length/5)])
+ // The dots keep their meaning: fifths of the catalogue before the later lab groups.
+ const main=scores.slice(0,collections.find(c=>c.id==='lab').start+100).sort((x,y)=>x-y),cuts=[1,2,3,4].map(q=>main[Math.floor(q*main.length/5)])
  const levels=[],digits=[],places=[]
  for(const c of sized){
   const pool=pools.flatMap((p,k)=>p.size===c.size?drawn[k]:[]),chosen=[]
-  for(let t=0;t*c.stage<c.count;t++){
+  const order=c.ids.filter(i=>i<base),stages=c.count/c.stage,layer=order.length/stages,score=p=>scores[order[p]]
+  for(let t=0;t<stages;t++){
    // Every stage gets the same number, each as hard as the puzzles around
    // it, so the size stays sorted and no older puzzle changes its stage.
-   const first=c.start+t*c.stage,last=t+1<c.count/c.stage?scores[first+c.stage]:scores[c.start+c.count-1]
-   const share=c.leaps*c.stage/c.count,fits=pool.filter(p=>p.g>=scores[first]&&p.g<last)
+   const first=t*layer,low=score(first),high=t+1<stages?score(first+layer):score(order.length-1)
+   const share=c[kind]/stages,fits=pool.filter(p=>p.g>=low&&p.g<high)
    for(let q=0;q<share;q++){
-    const goal=scores[first+Math.floor((q+.5)*c.stage/share)]
+    const goal=score(first+Math.floor((q+.5)*layer/share))
     fits.sort((x,y)=>Math.abs(x.g-goal)-Math.abs(y.g-goal))
-    const k=fits.findIndex(p=>!seen.has(key(p.a))&&!seen.has(key(smallPart(p.a))))
-    if(k<0)throw Error(c.id+': too few leap puzzles for stage '+(t+1)+' ('+fits.length+')')
+    const k=fits.findIndex(p=>!marks(p.a).some(m=>seen.has(m))&&!(apart&&chosen.some(o=>distance(o.a,p.a)<c.size)))
+    if(k<0)throw Error(c.id+': too few '+kind+' for stage '+(t+1)+' ('+fits.length+')')
     const [p]=fits.splice(k,1)
-    seen.add(key(p.a));seen.add(key(smallPart(p.a)))
+    for(const m of marks(p.a))seen.add(m)
     chosen.push({...p,t})
    }
    process.stderr.write(c.id+' stage '+(t+1)+': '+fits.length+' left\n')
   }
   chosen.sort((x,y)=>x.t-y.t||x.g-y.g)
   chosen.forEach((p,k)=>{
-   let at=c.start+p.t*c.stage
-   while(at<c.start+(p.t+1)*c.stage&&scores[at]<=p.g)at++
+   let at=p.t*layer
+   while(at<(p.t+1)*layer&&score(at)<=p.g)at++
    levels.push(p.a)
    digits.push(1+cuts.filter(x=>p.g>=x).length)
-   places.push(at-c.start+k)
+   places.push(at+k)
   })
  }
+ const mix=JSON.parse(fs.readFileSync(__dirname+'/mix.json','utf8')).slice(0,base-collections.reduce((s,c)=>s+c.count,0))
  fs.writeFileSync(__dirname+'/levels.json',JSON.stringify([...kept,...levels])+'\n')
  fs.writeFileSync(__dirname+'/grades.txt',fs.readFileSync(__dirname+'/grades.txt','utf8').trim().slice(0,base)+digits.join('')+'\n')
- fs.writeFileSync(__dirname+'/mix.json',JSON.stringify(places)+'\n')
+ fs.writeFileSync(__dirname+'/mix.json',JSON.stringify([...mix,...places])+'\n')
  console.log('levels',base+levels.length)
 }
-// Worker runs and candidates per run.
-const POOL={4:[8,400],5:[8,120],6:[8,50],7:[8,30]}
 
 function stats(levels){
  for(const c of collections){
@@ -472,8 +496,9 @@ function stats(levels){
  }
 }
 
-if(!isMainThread)parentPort.postMessage(workerData.grade?workerData.grade.map(grade):leapPool(workerData.size,workerData.seed,workerData.count))
-else if(process.argv.includes('--leaps'))buildLeaps()
+if(!isMainThread)parentPort.postMessage(workerData.grade?workerData.grade.map(grade):MIXED[workerData.kind].pool(workerData.size,workerData.seed,workerData.count))
+else if(process.argv.includes('--leaps'))buildMixed('leaps')
+else if(process.argv.includes('--gaps'))buildMixed('gaps')
 else if(process.argv.includes('--ops')){
  // Keeps every other puzzle and its dots; the operator groups are graded
  // against the cuts of the existing catalogue.

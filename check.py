@@ -40,7 +40,7 @@ with sync_playwright() as p:
   t.locator('#hint').click()
   assert t.locator('.target').count()==1
   t.locator('#label').tap()
-  assert t.locator('.level-grid button').count()==110
+  assert t.locator('.level-grid button').count()==120
   t.locator('.level-tab').nth(5).tap()
   assert t.locator('.level-grid button').count()==150
   t.locator('.level-grid button').nth(2).tap()

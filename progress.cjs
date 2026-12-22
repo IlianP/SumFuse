@@ -137,13 +137,13 @@ const six=collections[3].start
 drills=[{index:six,cells:levels[six].slice()}]
 updateDrills()
 assert.equal(JSON.parse(storage.get('zt:drills'))[0].index,six)
-// Solving 100 of the 110 puzzles of a stage opens the next, harder one; 3 × 3 has one stage.
+// Solving 100 of the 120 puzzles of a stage opens the next, harder one; 3 × 3 has one stage.
 assert.equal(visible(collections[0]),100)
 load(0)
 const four=collections[1]
 assert.equal(stages(four),1)
-assert.equal(visible(four),110)
-// The first 100 of the older catalogue count, wherever leap puzzles sit between them.
+assert.equal(visible(four),120)
+// The first 100 of the older catalogue count, wherever leap and gap puzzles sit between them.
 for(let i=four.start;i<four.start+99;i++)markSolved(i,1)
 assert(firstOpen(four)>=1450)
 load(four.start+99)
@@ -151,21 +151,21 @@ el('nerd-toggle').onclick()
 let t=0;performance.now=()=>t
 while(!finished){t+=1500;move(...solve(a,memo))}
 assert.equal(stages(four),2)
-assert.match(note.textContent,/^Neue Bestzeit: .*\\n🎉 Neu: Rätsel 111–220$/)
+assert.match(note.textContent,/^Neue Bestzeit: .*\\n🎉 Neu: Rätsel 121–240$/)
 load(four.start+99)
 while(!finished){t+=1500;move(...solve(a,memo))}
 assert.match(note.textContent,/[^\\d]1,5 s.Zug$/)
-load(four.ids[109])
+load(four.ids[119])
 el('next').onclick()
-assert.equal(index,four.ids[110])
-assert.equal(el('label').textContent,'Rätsel 111')
-assert.deepEqual(a,levels[four.ids[110]])
+assert.equal(index,four.ids[120])
+assert.equal(el('label').textContent,'Rätsel 121')
+assert.deepEqual(a,levels[four.ids[120]])
 el('prev').onclick()
-assert.equal(index,four.ids[109])
+assert.equal(index,four.ids[119])
 el('label').onclick()
-assert(tabs()[1].innerHTML.includes('100/220'))
-assert.equal(cells().length,220)
-assert.equal(cells()[110].textContent,111)
+assert(tabs()[1].innerHTML.includes('100/240'))
+assert.equal(cells().length,240)
+assert.equal(cells()[120].textContent,121)
 const open=four.ids.findIndex(i=>i>=1450)
 assert.equal(el('level-next').textContent,'Nächstes offenes: Rätsel '+(open+1))
 // Importing a saved game keeps the better result of both devices.
