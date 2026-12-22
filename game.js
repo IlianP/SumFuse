@@ -1,27 +1,40 @@
 const levels=LEVELS
 // Difficulty dots 1–5 per catalogue index (grades.txt, inserted by build.py).
 const grades=/*GRADES*/''
+// Places of the leap puzzles within their size (mix.json, inserted by build.py).
+const mix=/*MIX*/[]
 // Collections in catalogue order. Best times are stored per catalogue index,
 // so new collections are only ever appended.
 const collections=[
  {id:'3',size:3,count:100,stage:100},
- {id:'4',size:4,count:300,stage:100},
- {id:'5',size:5,count:300,stage:100},
- {id:'6',size:6,count:300,stage:100},
- {id:'7',size:7,count:300,stage:100},
- // The lab stays last so that new experimental groups can be appended.
- {id:'lab',count:170,groups:[['shapes',20],['gaps',20],['cascade',20],['traps',20],['anchor',20],['double',20],['halve',10],['ones',20],['leap',20]]}
+ {id:'4',size:4,count:300,stage:100,leaps:30},
+ {id:'5',size:5,count:300,stage:100,leaps:30},
+ {id:'6',size:6,count:300,stage:100,leaps:30},
+ {id:'7',size:7,count:300,stage:100,leaps:30},
+ {id:'lab',count:150,groups:[['shapes',20],['gaps',20],['cascade',20],['traps',20],['anchor',20],['double',20],['halve',10],['ones',20]]}
 ]
 {
  let start=0
  for(const c of collections){c.start=start;start+=c.count}
+ // ids lists a collection in playing order. Leap puzzles (a step of the
+ // number ladder is missing) were added later, so they follow the lab in the
+ // catalogue, but are played among the others of their size by difficulty.
+ let k=0
+ for(const c of collections){
+  c.ids=Array.from({length:c.count},(_,p)=>c.start+p)
+  for(let n=c.leaps||0;n--;k++)c.ids.splice(mix[k]??c.ids.length,0,start+k)
+  // A stage opens the next one after c.stage solved puzzles; it shows c.layer.
+  if(c.stage)c.layer=c.ids.length*c.stage/c.count
+ }
 }
+const home=[],place=[]
+for(const c of collections)c.ids.forEach((i,p)=>{home[i]=c;place[i]=p})
 // The 5 × 5 board that shows the two-finger move (link #5): its bottom row
 // holds four 4s whose outer two pairs can be merged at once.
 const DEMO='8,8,16,8,8,8,8,16,32,16,4,16,64,128,32,2,8,32,16,64,2,4,4,4,4'
 const demo=levels.findIndex(a=>a.join()===DEMO)
 function collectionOf(i){
- return collections.find(c=>i>=c.start&&i<c.start+c.count)||collections[0]
+ return home[i]||collections[0]
 }
 function puzzle(i){return levels[i]}
 // Operator tiles (lab) are stored as negative codes: -2 doubles a number,

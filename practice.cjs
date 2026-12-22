@@ -87,17 +87,19 @@ assert.equal(a[1],4)
 assert.equal(read('manual'),1)
 $('quick').onclick()
 assert.equal(read('manual'),0)
-for(let base of collections.slice(0,3).map(c=>c.start)){
- load(base+99)
+// After the last open puzzle of a size comes its first one again.
+for(const c of collections.slice(0,3)){
+ const base=c.ids[0],end=c.ids[visible(c)-1]
+ load(end)
  $('hint').onclick()
  finishBoard()
  assert(finished&&assisted)
  assert.equal(read(recordKey),0)
  $('reset').onclick()
- assert.equal(index,base+99)
+ assert.equal(index,end)
  assert(!assisted)
  finishBoard()
- assert(finished&&read('best'+(base+99))>0)
+ assert(finished&&read('best'+(end))>0)
  assert.equal(el('.primary').textContent,'Nächstes Rätsel')
  el('.primary').onclick()
  assert.equal(index,base)
