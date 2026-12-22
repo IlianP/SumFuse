@@ -182,8 +182,10 @@ function gridIcon(c){
  }
  return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="7"/><path class="grid-lines" d="'+lines+'"/></svg><b>'+c.size+'</b>'
 }
-function load(i){
+function load(i,won=null){
  clearTimeout(lessonTimer)
+ stopCheer()
+ result=won
  index=first=i
  if(!review&&lesson===null){
   save('index',i)
@@ -227,16 +229,14 @@ function renderBoard(){
  draw()
 }
 function step(d){load(offset(first,d))}
-function dialog(title,body,win=false){
+function dialog(title,body,choice=false){
  modal.querySelector('h2').textContent=title
  modal.querySelector('p').textContent=body
  const ok=modal.querySelector('.primary')
- $('again').onclick=()=>{modal.close();load(first)}
- $('again').textContent=tr('Erneut spielen','Play again')
- ok.textContent=win?tr('Nächstes Rätsel','Next puzzle'):ui('letsGo')
- ok.onclick=()=>{modal.close();if(win)step(1)}
- $('again').hidden=!win
- $('again').style.display=win?'flex':'none'
+ ok.textContent=ui('letsGo')
+ ok.onclick=()=>modal.close()
+ $('again').hidden=!choice
+ $('again').style.display=choice?'flex':'none'
  modal.opened=performance.now()
  modal.showModal()
 }
@@ -247,6 +247,128 @@ if(typeof document.addEventListener==='function')document.addEventListener('poin
 if(typeof modal.addEventListener==='function')modal.addEventListener('click',e=>{
  if(e.detail&&lastDown<modal.opened){e.stopPropagation();e.preventDefault()}
 },true)
+// A solved puzzle leads straight into the next one: the last number grows,
+// wobbles and bursts into the tiles the puzzle began with, then the next board
+// drops in. The outcome stays in the note until the first move there.
+let result=null,cheer=null,cheering=!read('noCheer'),swallow=false
+const reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches
+const between=(low,high)=>low+Math.random()*(high-low)
+function stopCheer(){
+ if(!cheer)return
+ const {layer,slots,running,timer}=cheer
+ cheer=null
+ clearTimeout(timer)
+ for(const x of running)x.cancel()
+ layer?.remove()
+ slots?.remove()
+}
+// Any tap during the celebration goes straight to the next puzzle.
+function skipCheer(){
+ const next=cheer?.next
+ stopCheer()
+ next?.()
+}
+function celebrate(at,cells,next){
+ const me=cheer={running:new Set(),next}
+ if(!cheering||reduced()||typeof board.animate!=='function'){
+  // Just long enough to see the last merge.
+  me.timer=setTimeout(skipCheer,600)
+  return
+ }
+ burst(me,at,cells).catch(e=>{if(cheer===me)skipCheer();console.error(e)})
+}
+// Resolves to false once the celebration was skipped or replaced.
+function animate(me,node,frames,options){
+ const x=node.animate(frames,{fill:'both',easing:'ease-out',...options})
+ me.running.add(x)
+ return x.finished.then(()=>cheer===me,()=>false)
+}
+async function burst(me,at,cells){
+ const n=Math.sqrt(cells.length),field=board.getBoundingClientRect(),W=field.width
+ const mid={x:field.left+W/2,y:field.top+field.height/2}
+ // The pieces fly over the whole page, so they live outside the board.
+ const layer=me.layer=document.createElement('div')
+ layer.className='cheer'
+ layer.setAttribute('aria-hidden',true)
+ document.body.append(layer)
+ const piece=(v,x,y,size)=>{
+  const p=document.createElement('span')
+  p.className='tile'+(v<0?' op':'')
+  p.dataset.v=v
+  p.textContent=label(v)
+  p.style.cssText='left:'+(x-size/2)+'px;top:'+(y-size/2)+'px;width:'+size+'px;height:'+size+'px;font-size:'+size*(v>=1024?.29:v<0?.3:.37)+'px'
+  layer.append(p)
+  return p
+ }
+ const spots=Array.from(board.children,b=>{const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,size:r.width}})
+ const from=spots[at],tile=board.children[at],hero=piece(a[at],from.x,from.y,from.size)
+ tile.dataset.v=0
+ tile.textContent=''
+ const centre='translate('+(mid.x-from.x)+'px,'+(mid.y-from.y)+'px)',big=W*.34/from.size,wild=between(.9,1.15)
+ if(!await animate(me,hero,[{transform:'none'},{transform:centre+' scale('+big+')'}],{duration:170,easing:'cubic-bezier(.2,.9,.3,1.25)'}))return
+ const wobble=[[1,1],[1.05,.95],[.94,1.06],[1.1,.9],[.88,1.12],[1.2,1.16]]
+ if(!await animate(me,hero,wobble.map(([x,y])=>({transform:centre+' scale('+big*(1+(x-1)*wild)+','+big*(1+(y-1)*wild)+')'})),{duration:270,easing:'linear'}))return
+ hero.remove()
+ // Every burst is different: all around, a fountain or tipped to one side.
+ const mood=Math.floor(between(0,3)),side=Math.random()<.5?-1:1,fall=W*3.1,seconds=.62,flights=[]
+ cells.forEach((v,i)=>{
+  if(!v)return
+  const x=mid.x+(spots[i].x-mid.x)*.5,y=mid.y+(spots[i].y-mid.y)*.5,p=piece(v,x,y,spots[i].size*.8)
+  const angle=Math.atan2(y-mid.y,x-mid.x)+between(-.35,.35),force=W*between(1.1,1.9),spin=between(-420,420)
+  const vx=mood===1?between(-.7,.7)*W:Math.cos(angle)*force+(mood===2?side*W*.8:0)
+  const vy=mood===1?-W*between(1.3,2):Math.sin(angle)*force-W*.55
+  const frames=Array.from({length:9},(_,k)=>{const t=seconds*k/8;return {transform:'translate('+vx*t+'px,'+(vy*t+fall*t*t/2)+'px) rotate('+spin*t+'deg)',opacity:k<6?1:1-(k-5)/3}})
+  flights.push(animate(me,p,frames,{duration:1000*seconds,easing:'linear'}))
+ })
+ if(!await animate(me,board,[{},{}],{duration:300}))return
+ // The next board drops in while the last pieces are still in the air.
+ cheer=null
+ me.next()
+ me.next=null
+ cheer=me
+ const slots=me.slots=document.createElement('div')
+ slots.className='slots'
+ for(const b of board.children){
+  const s=document.createElement('i')
+  s.className=b.className
+  slots.append(s)
+ }
+ const tiles=Array.from(board.children)
+ board.append(slots)
+ const drops=tiles.map(b=>animate(me,b,[{transform:'translateY(-'+between(20,60)+'%) scale(.2)',opacity:0},{transform:'scale(1.07)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:300,delay:between(0,190)}))
+ await Promise.all([...flights,...drops])
+ if(cheer===me)stopCheer()
+}
+if(typeof document.addEventListener==='function'){
+ document.addEventListener('pointerdown',e=>{
+  swallow=!!cheer
+  if(!cheer)return
+  e.stopPropagation()
+  skipCheer()
+ },true)
+ document.addEventListener('click',e=>{if(swallow&&e.detail){e.stopPropagation();e.preventDefault()}},true)
+}
+function dropResult(){
+ result=null
+ note.dataset.result='no'
+ $('replay').hidden=true
+}
+$('replay').onclick=()=>{if(result)load(result.from)}
+{
+ const button=$('cheer')
+ const show=()=>{
+  button.disabled=reduced()
+  $('cheer-description').textContent=ui(button.disabled?'cheerReduced':'cheerDescription')
+  button.setAttribute('aria-pressed',cheering&&!button.disabled)
+  button.setAttribute('aria-checked',cheering&&!button.disabled)
+ }
+ button.refresh=show
+ button.onclick=()=>{
+  cheering=!cheering
+  save('noCheer',cheering?0:1)
+  show()
+ }
+}
 const gestures=new WeakMap()
 function draw(last=[]){
  clearPointers()
@@ -263,6 +385,8 @@ function draw(last=[]){
  // Cells that are empty in the original puzzle are not part of the board.
  const shape=lesson===null?puzzle(index):null
  note.dataset.explain='no'
+ note.dataset.result=result?'yes':'no'
+ $('replay').hidden=!result
  a.forEach((v,i)=>{
   const b=document.createElement('button')
   b.dataset.v=v
@@ -318,7 +442,11 @@ function draw(last=[]){
   note.textContent=finished?tr('Training beendet.','Practice complete.'):assisted?tr('Mit Tipp · Stellung bleibt zum Üben gespeichert.','Hint used · position stays in practice.'):tr('Löse die Stellung ohne Tipp, um sie abzuschließen.','Solve without a hint to complete this position.')
   return
  }
- note.textContent=finished?tr('Gelöst! Weiter mit dem Pfeil oben.','Solved! Use the arrow above to continue.'):assisted?tr('Übungsrunde · ohne Bestzeit','Practice run · no best time'):historyList.length?tr('Noch '+(a.filter(Boolean).length-1)+' Züge bis zum Ziel.','Moves remaining: '+(a.filter(Boolean).length-1)+'.'):hasOps(a)?tr('Rechenstein: Zahl und ×2 verschmelzen in beide Richtungen, das Ergebnis landet im Ziel.','Operator: a number and ×2 merge either way, the result lands on the target.'):index===demo?tr('Zwei Finger · Tippe unten die äußeren der vier 4er gleichzeitig an.','Two fingers · tap the outer two of the four 4s at the bottom together.'):quick?tr('Ein Ziel? Einmal tippen. Bei mehreren das Ziel wählen.','One destination? Tap once. If several are possible, choose one.'):tr('Ziehe gleiche Nachbarn aufeinander oder tippe sie an.','Drag matching neighbors together or tap them.')
+ if(result){
+  note.textContent=result.text()
+  return
+ }
+ note.textContent=assisted?tr('Übungsrunde · ohne Bestzeit','Practice run · no best time'):historyList.length?tr('Noch '+(a.filter(Boolean).length-1)+' Züge bis zum Ziel.','Moves remaining: '+(a.filter(Boolean).length-1)+'.'):hasOps(a)?tr('Rechenstein: Zahl und ×2 verschmelzen in beide Richtungen, das Ergebnis landet im Ziel.','Operator: a number and ×2 merge either way, the result lands on the target.'):index===demo?tr('Zwei Finger · Tippe unten die äußeren der vier 4er gleichzeitig an.','Two fingers · tap the outer two of the four 4s at the bottom together.'):quick?tr('Ein Ziel? Einmal tippen. Bei mehreren das Ziel wählen.','One destination? Tap once. If several are possible, choose one.'):tr('Ziehe gleiche Nachbarn aufeinander oder tippe sie an.','Drag matching neighbors together or tap them.')
 }
 function select(i,target){
  selected=i
@@ -339,6 +467,7 @@ function commit(next,moves){
  historyList.push(a)
  a=next
  selected=-1
+ result=null
  finished=a.filter(Boolean).length===1
  const newlyBlocked=!finished&&deadAt<0&&!solve(a,memo)
  pulse(finished?'win':newlyBlocked&&feedback?'blocked':'move')
@@ -379,10 +508,16 @@ function commit(next,moves){
   markSolved(first,assisted?1:2)
   const better=!assisted&&(!record||elapsed<record)
   if(better){record=elapsed;save(recordKey,elapsed);$('best').textContent=fmt(elapsed)}
-  const pace=nerd&&historyList.length>1?tr(' · '+seconds(elapsed/(historyList.length-1))+' s/Zug',' · '+seconds(elapsed/(historyList.length-1))+' s/move'):''
-  const range=layers*c.layer+1+'–'+(layers+1)*c.layer
-  const unlocked=stages(c)>layers?tr(' 🎉 Neu freigeschaltet: Rätsel '+range+' – eine Stufe schwerer.',' 🎉 Unlocked: puzzles '+range+' – one step harder.'):''
-  dialog(better?tr('Neue Bestzeit!','New best time!'):tr('Geschafft!','Solved!'),a[j]+tr(' in ',' in ')+fmt(elapsed)+tr(' · '+historyList.length+' Züge',' · '+historyList.length+' moves')+pace+'.'+(assisted?tr(' Übungsrunde mit Tipp, ohne Bestzeit.',' Practice run with a hint, no best time.'):'')+unlocked,true)
+  const range=stages(c)>layers?layers*c.layer+1+'–'+(layers+1)*c.layer:'',moves=historyList.length,time=elapsed,hinted=assisted,old=record
+  const pace=nerd&&moves>1?seconds(time/(moves-1)):''
+  // A function, so the line follows a language switch.
+  result={from:first,text:()=>(hinted?tr('Gelöst mit Tipp: ','Solved with a hint: '):better?tr('Neue Bestzeit: ','New best time: '):tr('Geschafft: ','Solved: '))+fmt(time)+'\n'+
+   (range?tr('🎉 Neu: Rätsel '+range,'🎉 New: puzzles '+range):
+   (hinted||better?'':tr('Bestzeit ','Best ')+fmt(old)+' · ')+(pace?tr(pace+' s/Zug',pace+' s/move'):tr(moves+' Züge',moves+' moves')))}
+  draw(destinations)
+  const won=result,cells=historyList[0],next=offset(first,1)
+  celebrate(j,cells,()=>load(next,won))
+  return
  }
  draw(destinations)
 }
@@ -398,6 +533,7 @@ $('quick').onclick=()=>{
  save('manual',quick?0:1)
  select(-1)
  if(deadAt>=0&&feedback)return
+ dropResult()
  note.textContent=quick?tr('Ein Ziel? Einmal tippen genügt.','One destination? Tap once.'):tr('Quelle und Ziel einzeln antippen oder ziehen.','Tap source and target or drag the tile.')
 }
 function tap(i){
@@ -475,13 +611,13 @@ board.onpointerup=e=>{
   return
  }
  select(-1)
- const result=doubleMove(a,...contacts)
- if(result.error){
+ const double=doubleMove(a,...contacts)
+ if(double.error){
   pulse('invalid')
-  if(deadAt<0||!feedback)note.textContent=result.error
+  if(deadAt<0||!feedback){dropResult();note.textContent=double.error}
   return
  }
- commit(result.next,result.moves)
+ commit(double.next,double.moves)
 }
 window.onblur=cancelPointers
 $('undo').onclick=()=>{
@@ -495,6 +631,7 @@ $('undo').onclick=()=>{
 $('hint').onclick=()=>{
  if(deadAt>=0){historyList.length=deadAt+1;$('undo').onclick();return}
  assisted=true
+ dropResult()
  const m=solve(a,memo)
  if(!m||m===true)return
  const [i,j]=m
@@ -510,7 +647,6 @@ $('hint').onclick=()=>{
 // Tapping an explanation that covers the buttons puts it away.
 note.onclick=()=>{if(note.dataset.explain==='yes')draw()}
 $('reset').onclick=()=>load(first)
-$('again').onclick=()=>{modal.close();load(first)}
 $('prev').onclick=()=>step(-1)
 $('next').onclick=()=>step(1)
 // Switching collections returns to the puzzle last played there, or else
@@ -775,6 +911,7 @@ function openGame(){
 function refreshLanguage(){
  language=languageFor(languagePreference,browserLanguages())
  translateStatic()
+ $('cheer').refresh()
  if(a){selected=-1;renderBoard()}
 }
 $('language').value=languagePreference
@@ -786,6 +923,7 @@ $('language').onchange=()=>{
 window.onlanguagechange=()=>{if(languagePreference==='auto')refreshLanguage()}
 $('settings-open').onclick=()=>{
  cancelPointers()
+ $('cheer').refresh()
  $('settings').showModal()
 }
 $('settings-close').onclick=$('settings-done').onclick=()=>$('settings').close()

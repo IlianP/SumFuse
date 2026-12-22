@@ -27,9 +27,11 @@ with sync_playwright() as p:
   for i,j in [(2,1),(5,8),(1,4),(8,7),(4,7),(7,6),(6,3),(0,3)]:
    if w>500: tile(i).drag_to(tile(j))
    else: tile(i).tap();tile(j).tap()
-  print(t.locator('#modal').inner_text(timeout=1200))
-  assert t.locator('#modal').is_visible()
-  t.locator('#modal .primary').tap()
+  # Straight into the next puzzle, with the outcome below the board.
+  t.wait_for_function('index===1&&!cheer')
+  print(t.locator('#note').inner_text())
+  assert t.locator('#replay').is_visible()
+  assert t.locator('.cheer,.slots').count()==0
   t.locator('#size').tap()
   assert t.locator('#size-menu button').count()==6
   t.locator('#size-menu button').nth(1).tap()
@@ -38,7 +40,7 @@ with sync_playwright() as p:
   t.locator('#hint').click()
   assert t.locator('.target').count()==1
   t.locator('#label').tap()
-  assert t.locator('.level-grid button').count()==110
+  assert t.locator('.level-grid button').count()==120
   t.locator('.level-tab').nth(5).tap()
   assert t.locator('.level-grid button').count()==150
   t.locator('.level-grid button').nth(2).tap()

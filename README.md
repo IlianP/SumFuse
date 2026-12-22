@@ -17,13 +17,14 @@ Merge two equal, horizontally or vertically adjacent numbers. The destination do
 
 ## Features
 
-- 1,570 generated puzzles: 100 on 3 × 3, 330 each on 4 × 4 up to 7 × 7, plus 150 experimental lab puzzles in eight types (shapes, gaps, cascades, traps, anchor, ×2, ×2 and ÷2, ones). In “ones” almost every tile is a 1: everything matches, so only the shape of the pairs decides whether the twos and fours can still meet. Every set runs from easy to hard by a measured difficulty, shown as 1–5 dots next to the puzzle number and as a span per stage in the overview. Larger sizes open in stages of 110: solve 100 puzzles of a stage to unlock the next, harder one. On 4 × 4 to 7 × 7 about every eleventh puzzle deliberately skips one or two steps of the number ladder (say the 8 between 4 and 16): the small numbers first have to grow past the gap among themselves. No puzzle is a turned or mirrored copy of another.
+- 1,690 generated puzzles: 100 on 3 × 3, 360 each on 4 × 4 up to 7 × 7, plus 150 experimental lab puzzles in eight types (shapes, gaps, cascades, traps, anchor, ×2, ×2 and ÷2, ones). In “ones” almost every tile is a 1: everything matches, so only the shape of the pairs decides whether the twos and fours can still meet. Every set runs from easy to hard by a measured difficulty, shown as 1–5 dots next to the puzzle number and as a span per stage in the overview. Larger sizes open in stages of 120: solve 100 puzzles of a stage to unlock the next, harder one. On 4 × 4 to 7 × 7 about every twelfth puzzle deliberately skips one or two steps of the number ladder (say the 8 between 4 and 16): the small numbers first have to outgrow it among themselves. As many puzzles have fixed gaps in the board, many ones and a small total: you have to build around the gaps, and which ones you pair matters early. No puzzle is a turned or mirrored copy of another.
 - Individual timed puzzles with a personal best per puzzle – play as many as you like.
 - A compact board-size button and a puzzle overview (tap the puzzle number) showing which puzzles you solved on your own or with a hint. Each size remembers the puzzle you last played.
 - A short interactive tutorial on first launch (skippable, replayable from ?) and a compact illustrated rules overview.
 - Optional immediate dead-end warnings and visual explanations of why a move blocks the solution.
 - Mistake practice: revisit up to 30 solvable positions immediately before a dead end.
 - Undo, restart and hints. Using a hint excludes that run from personal-best scoring. In learn mode, a hint also explains why this move and not another.
+- When you solve a puzzle, its last number bursts into the tiles the puzzle began with, a little differently each time, and the next puzzle drops straight onto the board. Time and best time stay below it, and “Again” takes you back. Tap to skip the animation; it can be switched off in the settings and is off when your device reduces motion.
 - Optional nerd mode: possible moves, how many of them keep the puzzle solvable, and your pace per move, also shown when you finish a puzzle.
 - Export and import your saved game in Settings to move progress between devices; importing keeps the better result.
 - English and German, automatically selected from browser preferences or manually in Settings.
@@ -48,7 +49,7 @@ Open the generated `SumFuse.html` in a browser. The standalone file needs no web
 - `game.js`: game rules, solver and explanations
 - `app.js`: interface, controls, timing and persistence
 - `i18n.js`: English/German localization
-- `levels.json`: puzzle catalogue, `grades.txt`: difficulty dots per puzzle (fifths of the whole catalogue), `mix.json`: places of the leap puzzles mixed into their size later on (`generate.cjs --leaps`). `generate.cjs` creates every puzzle and sorts each set from easy to hard; 3 × 3 has only about 350 distinct boards, half of them trivial, so it keeps the 100 hardest (`--sort` only reorders, `--stats` prints difficulty figures per set). Difficulty: how unlikely a careful autopilot (smallest numbers first, avoids obvious dead ends) gets through, plus the share of steps with a hidden trap
+- `levels.json`: puzzle catalogue, `grades.txt`: difficulty dots per puzzle (fifths of the whole catalogue), `mix.json`: places of the leap and gap puzzles mixed into their size later on (`generate.cjs --leaps`, then `--gaps`). `generate.cjs` creates every puzzle and sorts each set from easy to hard; 3 × 3 has only about 350 distinct boards, half of them trivial, so it keeps the 100 hardest (`--sort` only reorders, `--stats` prints difficulty figures per set). Difficulty: how unlikely a careful autopilot (smallest numbers first, avoids obvious dead ends) gets through, plus the share of steps with a hidden trap
 - `build.py`: embeds sources and favicon into `SumFuse.html` and `worker.mjs`
 
 Rebuild after editing the sources, then run:
