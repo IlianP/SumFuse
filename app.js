@@ -76,17 +76,19 @@ function markSolved(i,state){
  progress=p.slice(0,i)+state+p.slice(i+1)
  try{localStorage.setItem('zt:solved',progress)}catch{}
 }
-// A size shows its puzzles in stages of 100, from easy to hard: the next
-// stage opens once every puzzle of the previous ones is solved.
+// A size shows its puzzles in stages, from easy to hard: the next stage opens
+// once c.stage (100) puzzles of each previous one are solved. A stage holds
+// ten more since the leap puzzles were mixed in, so whoever had opened a
+// stage before keeps it.
 function stages(c){
  if(!c.stage)return 1
  let t=1
- while(t<c.count/c.stage&&Array.from({length:t*c.stage},(_,k)=>c.start+k).every(solvedState))t++
+ while(t<c.count/c.stage&&c.ids.slice((t-1)*c.layer,t*c.layer).filter(solvedState).length>=c.stage)t++
  return t
 }
-function visible(c){return c.stage?stages(c)*c.stage:c.count}
-function position(i){return i-collectionOf(i).start}
-function atPosition(c,p){return c.start+p}
+function visible(c){return c.stage?stages(c)*c.layer:c.count}
+function position(i){return place[i]??0}
+function atPosition(c,p){return c.ids[p]}
 let nerd=!!read('nerd')
 function setNerd(value){
  nerd=value
@@ -378,7 +380,7 @@ function commit(next,moves){
   const better=!assisted&&(!record||elapsed<record)
   if(better){record=elapsed;save(recordKey,elapsed);$('best').textContent=fmt(elapsed)}
   const pace=nerd&&historyList.length>1?tr(' · '+seconds(elapsed/(historyList.length-1))+' s/Zug',' · '+seconds(elapsed/(historyList.length-1))+' s/move'):''
-  const range=layers*c.stage+1+'–'+(layers+1)*c.stage
+  const range=layers*c.layer+1+'–'+(layers+1)*c.layer
   const unlocked=stages(c)>layers?tr(' 🎉 Neu freigeschaltet: Rätsel '+range+' – eine Stufe schwerer.',' 🎉 Unlocked: puzzles '+range+' – one step harder.'):''
   dialog(better?tr('Neue Bestzeit!','New best time!'):tr('Geschafft!','Solved!'),a[j]+tr(' in ',' in ')+fmt(elapsed)+tr(' · '+historyList.length+' Züge',' · '+historyList.length+' moves')+pace+'.'+(assisted?tr(' Übungsrunde mit Tipp, ohne Bestzeit.',' Practice run with a hint, no best time.'):'')+unlocked,true)
  }
@@ -520,7 +522,7 @@ function firstOpen(c){
 function openCollection(c){
  if(collectionOf(first)===c)return
  const last=read('last'+c.id)-1
- load(last>=0&&collectionOf(last)===c&&position(last)<visible(c)?last:firstOpen(c)<0?c.start:firstOpen(c))
+ load(last>=0&&collectionOf(last)===c&&position(last)<visible(c)?last:firstOpen(c)<0?c.ids[0]:firstOpen(c))
 }
 const sizeMenu=$('size-menu')
 function closeSizes(){
@@ -594,7 +596,7 @@ function renderLevels(){
  }
  // Lab groups, or one section per unlocked stage of a size.
  const sections=shown.groups?shown.groups.map(([group,count])=>[ui(group),ui(group+'Note'),count]):
-  Array.from({length:layers},(_,t)=>[layers>1?tr('Rätsel ','Puzzles ')+(t*shown.stage+1)+'–'+(t+1)*shown.stage:null,t?tr('Schwerer als die Stufe davor.','Harder than the stage before.'):null,shown.stage])
+  Array.from({length:layers},(_,t)=>[layers>1?tr('Rätsel ','Puzzles ')+(t*shown.layer+1)+'–'+(t+1)*shown.layer:null,t?tr('Schwerer als die Stufe davor.','Harder than the stage before.'):null,shown.layer])
  let p=0
  for(const [title,note,count] of sections){
   const ids=Array.from({length:count},(_,k)=>atPosition(shown,p+k))

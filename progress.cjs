@@ -11,7 +11,7 @@ function element(){
 function el(id){return nodes[id]??=element()}
 const document={getElementById:el,createElement:element},window={},location={hash:''},setInterval=()=>{}
 const localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k),key:k=>[...storage.keys()][k],get length(){return storage.size}}
-eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8').replace("/*GRADES*/''",JSON.stringify(fs.readFileSync('grades.txt','utf8').trim()))+'\n'+fs.readFileSync('app.js','utf8')+`
+eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8').replace("/*GRADES*/''",JSON.stringify(fs.readFileSync('grades.txt','utf8').trim())).replace('/*MIX*/[]',fs.readFileSync('mix.json','utf8').trim())+'\n'+fs.readFileSync('app.js','utf8')+`
 assert(!storage.has('zt:best5')&&!storage.has('zt:solved')&&storage.get('zt:last3')!=='7'&&storage.get('zt:index')!=='5')
 assert.equal(storage.get('zt:language'),'de')
 assert.equal(storage.get('zt:catalogue'),'3')
@@ -111,32 +111,35 @@ const six=collections[3].start
 drills=[{index:six,cells:levels[six].slice()}]
 updateDrills()
 assert.equal(JSON.parse(storage.get('zt:drills'))[0].index,six)
-// Solving all 100 puzzles of a stage opens the next, harder 100; 3 × 3 has one stage.
+// Solving 100 of the 110 puzzles of a stage opens the next, harder one; 3 × 3 has one stage.
 assert.equal(visible(collections[0]),100)
 load(0)
 const four=collections[1]
 assert.equal(stages(four),1)
-assert.equal(visible(four),100)
+assert.equal(visible(four),110)
+// The first 100 of the older catalogue count, wherever leap puzzles sit between them.
 for(let i=four.start;i<four.start+99;i++)markSolved(i,1)
+assert(firstOpen(four)>=1450)
 load(four.start+99)
-assert.equal(firstOpen(four),four.start+99)
 el('nerd-toggle').onclick()
 let t=0;performance.now=()=>t
 while(!finished){t+=1500;move(...solve(a,memo))}
 assert.equal(stages(four),2)
 assert(el('p').textContent.includes(' · 1,5 s/Zug.'))
-assert.match(el('p').textContent,/Neu freigeschaltet: Rätsel 101–200 – eine Stufe schwerer/)
-el('.primary').onclick()
-assert.equal(index,four.start+100)
-assert.equal(el('label').textContent,'Rätsel 101')
-assert.deepEqual(a,levels[four.start+100])
+assert.match(el('p').textContent,/Neu freigeschaltet: Rätsel 111–220 – eine Stufe schwerer/)
+load(four.ids[109])
+el('next').onclick()
+assert.equal(index,four.ids[110])
+assert.equal(el('label').textContent,'Rätsel 111')
+assert.deepEqual(a,levels[four.ids[110]])
 el('prev').onclick()
-assert.equal(index,four.start+99)
+assert.equal(index,four.ids[109])
 el('label').onclick()
-assert(tabs()[1].innerHTML.includes('100/200'))
-assert.equal(cells().length,200)
-assert.equal(cells()[100].textContent,101)
-assert.equal(el('level-next').textContent,'Nächstes offenes: Rätsel 101')
+assert(tabs()[1].innerHTML.includes('100/220'))
+assert.equal(cells().length,220)
+assert.equal(cells()[110].textContent,111)
+const open=four.ids.findIndex(i=>i>=1450)
+assert.equal(el('level-next').textContent,'Nächstes offenes: Rätsel '+(open+1))
 // Importing a saved game keeps the better result of both devices.
 const merged=mergeSave({'zt:best3':'5000','zt:solved':'210','zt:feedback':'1','zt:drills':JSON.stringify([{index:1,cells:[1]}])},
  {'zt:best3':'4000','zt:best9':'7000','zt:solved':'0122','zt:feedback':'2','other':'x','zt:drills':JSON.stringify([{index:1,cells:[1]},{index:2,cells:[2]}])})

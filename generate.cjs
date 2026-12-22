@@ -5,10 +5,14 @@
 //   node generate.cjs --stats  print difficulty figures per collection
 //   node generate.cjs --ops    only (re)build the lab groups appended later
 //                              (×2, ÷2, ones) and grade them against the catalogue
+//   node generate.cjs --leaps  only (re)build the leap puzzles of 4 × 4 to 7 × 7
+//                              and their places by difficulty (mix.json); run it
+//                              last, after any of the other rebuilds
 // Every collection and lab group is ordered from easy to hard.
 // Puzzles are built backwards from a single tile, so every one is solvable.
 // No puzzle is a turned or mirrored copy of another.
 const fs=require('node:fs')
+const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads')
 const navigator={languages:['de']},LEVELS=JSON.parse(fs.readFileSync(__dirname+'/levels.json','utf8'))
 // The engine's functions (solve, merge, components, canPair, legalMoves) are
 // declared in this scope by eval; its constants are handed over explicitly.
@@ -86,6 +90,29 @@ function carveOps(mask,total,rand,exponent,ops,cap){
    else{a[i]=v;a[j]=o}
   }
   if(cells.every(i=>a[i])&&ops.every(o=>a.includes(o)))return a
+ }
+ return null
+}
+// Like carve, but no number strictly between low and high may stay on the
+// board: a tile inside that band is always split next. The small numbers
+// then match none of the big ones and have to grow past the missing steps
+// among themselves. Most attempts get stuck, so callers retry.
+function carveLeap(mask,total,rand,low,high){
+ const N=mask.length,adj=neighbors[N],cells=mask.flatMap((m,i)=>m?[i]:[])
+ const band=v=>v>low&&v<high
+ for(let attempt=0;attempt<300;attempt++){
+  const a=new Array(N).fill(0)
+  a[cells[Math.floor(rand()*cells.length)]]=total
+  for(let s=1;s<cells.length;s++){
+   let options=[]
+   for(let i=0;i<N;i++)if(a[i]>1)for(const j of adj[i])if(mask[j]&&!a[j])options.push([i,j])
+   if(a.some(band))options=options.filter(([i])=>band(a[i]))
+   if(!options.length)break
+   const e=.1+.9*rand()
+   const [i,j]=options[pick(rand,options.map(([i])=>a[i]**e))]
+   a[i]=a[j]=a[i]/2
+  }
+  if(cells.every(i=>a[i])&&!a.some(band)&&a.some(v=>v>=high)&&a.some(v=>v&&v<=low))return a
  }
  return null
 }
@@ -361,6 +388,77 @@ function buildOps(levels){
  return out
 }
 
+// Leap puzzles: like the others of their size, but one or two steps of the
+// number ladder are missing (LinkedIn, 21 Dec: 1, 2 and 4 around a 16, no 8).
+// The small numbers have to grow past the gap among themselves first.
+function smallPart(a){
+ const values=[...new Set(a)].sort((x,y)=>x-y),big=values.find((v,k)=>k&&v>2*values[k-1])
+ return a.map(v=>v<big?v:0)
+}
+function leapPool(size,seed,count){
+ const rand=random(seed),out=[],top={4:256,5:512,6:1024,7:2048}[size]
+ while(out.length<count){
+  const total=top/2**Math.floor(rand()*(size===4?4:3)),low=2**Math.floor(rand()*(size-1))
+  const a=carveLeap(full(size),total,rand,low,low*(rand()<.7?4:8))
+  // At least half of the board has to grow past the gap.
+  if(a&&2*smallPart(a).filter(Boolean).length>=a.length)out.push({a,g:grade(a)})
+ }
+ return out
+}
+const inWorker=data=>new Promise((done,fail)=>new Worker(__filename,{workerData:data}).on('message',done).on('error',fail))
+// Runs the jobs on all cores; the result does not depend on their number.
+async function spread(jobs){
+ const out=[],queue=jobs.map((job,k)=>[job,k])
+ await Promise.all(Array.from({length:Math.max(1,require('node:os').availableParallelism()-1)},async()=>{
+  for(let next;(next=queue.shift());)out[next[1]]=await inWorker(next[0])
+ }))
+ return out
+}
+async function buildLeaps(){
+ const base=collections.reduce((s,c)=>s+c.count,0),kept=LEVELS.slice(0,base),seen=new Set(kept.map(key))
+ const main=collections.find(c=>c.id==='lab').start+100,parts=[]
+ for(let at=0;at<main;at+=20)parts.push({grade:kept.slice(at,at+20)})
+ const sized=collections.filter(c=>c.leaps),pools=sized.flatMap(c=>Array.from({length:POOL[c.size][0]},(_,k)=>({size:c.size,seed:2100+100*c.size+k,count:POOL[c.size][1]})))
+ // The slow big boards go first so that no core idles at the end.
+ const done=await spread([...pools.slice().reverse(),...parts])
+ const drawn=done.slice(0,pools.length).reverse(),scores=done.slice(pools.length).flat()
+ const sorted=scores.slice().sort((x,y)=>x-y),cuts=[1,2,3,4].map(q=>sorted[Math.floor(q*sorted.length/5)])
+ const levels=[],digits=[],places=[]
+ for(const c of sized){
+  const pool=pools.flatMap((p,k)=>p.size===c.size?drawn[k]:[]),chosen=[]
+  for(let t=0;t*c.stage<c.count;t++){
+   // Every stage gets the same number, each as hard as the puzzles around
+   // it, so the size stays sorted and no older puzzle changes its stage.
+   const first=c.start+t*c.stage,last=t+1<c.count/c.stage?scores[first+c.stage]:scores[c.start+c.count-1]
+   const share=c.leaps*c.stage/c.count,fits=pool.filter(p=>p.g>=scores[first]&&p.g<last)
+   for(let q=0;q<share;q++){
+    const goal=scores[first+Math.floor((q+.5)*c.stage/share)]
+    fits.sort((x,y)=>Math.abs(x.g-goal)-Math.abs(y.g-goal))
+    const k=fits.findIndex(p=>!seen.has(key(p.a))&&!seen.has(key(smallPart(p.a))))
+    if(k<0)throw Error(c.id+': too few leap puzzles for stage '+(t+1)+' ('+fits.length+')')
+    const [p]=fits.splice(k,1)
+    seen.add(key(p.a));seen.add(key(smallPart(p.a)))
+    chosen.push({...p,t})
+   }
+   process.stderr.write(c.id+' stage '+(t+1)+': '+fits.length+' left\n')
+  }
+  chosen.sort((x,y)=>x.t-y.t||x.g-y.g)
+  chosen.forEach((p,k)=>{
+   let at=c.start+p.t*c.stage
+   while(at<c.start+(p.t+1)*c.stage&&scores[at]<=p.g)at++
+   levels.push(p.a)
+   digits.push(1+cuts.filter(x=>p.g>=x).length)
+   places.push(at-c.start+k)
+  })
+ }
+ fs.writeFileSync(__dirname+'/levels.json',JSON.stringify([...kept,...levels])+'\n')
+ fs.writeFileSync(__dirname+'/grades.txt',fs.readFileSync(__dirname+'/grades.txt','utf8').trim().slice(0,base)+digits.join('')+'\n')
+ fs.writeFileSync(__dirname+'/mix.json',JSON.stringify(places)+'\n')
+ console.log('levels',base+levels.length)
+}
+// Worker runs and candidates per run.
+const POOL={4:[8,400],5:[8,120],6:[8,50],7:[8,30]}
+
 function stats(levels){
  for(const c of collections){
   const parts=c.groups||[[c.id,c.count]]
@@ -374,7 +472,9 @@ function stats(levels){
  }
 }
 
-if(process.argv.includes('--ops')){
+if(!isMainThread)parentPort.postMessage(workerData.grade?workerData.grade.map(grade):leapPool(workerData.size,workerData.seed,workerData.count))
+else if(process.argv.includes('--leaps'))buildLeaps()
+else if(process.argv.includes('--ops')){
  // Keeps every other puzzle and its dots; the operator groups are graded
  // against the cuts of the existing catalogue.
  const lab=collections.find(c=>c.id==='lab')
@@ -389,9 +489,9 @@ if(process.argv.includes('--ops')){
   out.push(...part.map(p=>p.a))
   digits.push(...part.map(p=>1+cuts.filter(c=>p.g>=c).length))
  }
- fs.writeFileSync(__dirname+'/levels.json',JSON.stringify([...kept,...out])+'\n')
- const dots=fs.readFileSync(__dirname+'/grades.txt','utf8').trim().slice(0,base)
- fs.writeFileSync(__dirname+'/grades.txt',dots+digits.join('')+'\n')
+ fs.writeFileSync(__dirname+'/levels.json',JSON.stringify([...kept,...out,...LEVELS.slice(base+out.length)])+'\n')
+ const dots=fs.readFileSync(__dirname+'/grades.txt','utf8').trim()
+ fs.writeFileSync(__dirname+'/grades.txt',dots.slice(0,base)+digits.join('')+dots.slice(base+out.length)+'\n')
  console.log('levels',kept.length+out.length)
 }
 else if(process.argv.includes('--stats'))stats(LEVELS)

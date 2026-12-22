@@ -1,8 +1,30 @@
-const assert=require('node:assert/strict'),fs=require('node:fs'),LEVELS=require('./levels.json')
-eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+`
+// Checks the explanation of every dead end along each puzzle's solution.
+// The boards are shared out over all cores; each is checked exactly once.
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os')
+const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads')
+const LEVELS=require('./levels.json')
+if(isMainThread){
+ const next=new Int32Array(new SharedArrayBuffer(4)),tally={}
+ let boards=0,open=os.availableParallelism()
+ for(let n=open;n--;){
+  const worker=new Worker(__filename,{workerData:next})
+  // An assertion in a worker ends the whole test with an error.
+  worker.on('error',error=>{throw error})
+  worker.on('message',part=>{
+   boards+=part.boards
+   for(const [kind,count] of Object.entries(part.tally))tally[kind]=(tally[kind]||0)+count
+   if(--open)return
+   assert.equal(boards,LEVELS.length)
+   console.log(tally)
+  })
+ }
+}else eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+`
 const tally={}
-// 7 × 7 dead ends are slow to explain; every tenth of those boards suffices.
-for(let [k,a] of levels.entries()){
+let boards=0
+for(let k;(k=Atomics.add(workerData,0,1))<levels.length;){
+ boards++
+ let a=levels[k]
+ // 7 × 7 dead ends are slow to explain; every tenth of those boards suffices.
  if(a.length>36&&k%10)continue
  const memo=new Map()
  while(a.filter(Boolean).length>1){
@@ -19,5 +41,5 @@ for(let [k,a] of levels.entries()){
   a=merge(a,u,v)
  }
 }
-console.log(tally)
+parentPort.postMessage({tally,boards})
 `)

@@ -1,7 +1,8 @@
 const navigator={languages:['de-DE']}
 const assert=require('node:assert/strict')
 const LEVELS=require('./levels.json')
-eval(require('fs').readFileSync('i18n.js','utf8')+'\n'+require('fs').readFileSync('game.js','utf8')+`
+const fs=require('fs')
+eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8').replace("/*GRADES*/''",JSON.stringify(fs.readFileSync('grades.txt','utf8').trim())).replace('/*MIX*/[]',fs.readFileSync('mix.json','utf8').trim())+`
 // Fixed 3 × 3 boards the checks rely on, placed at the start of the catalogue
 // (it is regenerated and sorted by difficulty); the 5 × 5 one is the two-finger demo.
 const board_=(cells,at)=>{levels[at]=cells.split(',').map(Number);return at}
@@ -11,11 +12,10 @@ assert(!pair([1,1,1,1],1,2))
 assert(!pair([1,0,1,0,0,0,0,0,0],0,2))
 assert(!solve(merge(levels[B0],1,2)))
 // Collections cover the catalogue without gaps; sized ones are full boards.
-const last=collections.at(-1)
-assert.equal(last.start+last.count,levels.length)
+assert.deepEqual(collections.flatMap(c=>c.ids).sort((x,y)=>x-y),levels.map((_,i)=>i))
 for(const c of collections){
  if(c.groups)assert.equal(c.groups.reduce((s,[,n])=>s+n,0),c.count)
- for(const a of levels.slice(c.start,c.start+c.count)){
+ for(const a of c.ids.map(puzzle)){
   if(c.size){
    assert.equal(a.length,c.size*c.size)
    assert(a.every(Boolean))
@@ -89,6 +89,33 @@ for(const a of levels.slice(onesStart,onesStart+onesCount)){
   b=merge(b,...moves[(s*7)%moves.length])
  }
 }
+// Leap puzzles sit among the others of their size: ten more in every stage.
+// Older puzzles keep their order and their stage, and the difficulty dots
+// never go down (the two-finger demo closes the first 5 × 5 stage).
+assert.equal(collections.reduce((s,c)=>s+c.count,0),1450)
+assert.equal(mix.length,120)
+for(const c of collections.filter(c=>c.leaps)){
+ const older=i=>i<c.start+c.count
+ assert.equal(c.layer,110)
+ assert.deepEqual(c.ids.filter(older),Array.from({length:c.count},(_,k)=>c.start+k))
+ for(let t=0;t<3;t++)assert.equal(c.ids.slice(t*c.layer,(t+1)*c.layer).filter(older).length,c.stage)
+ const row=c.ids.filter(i=>i!==demo).map(i=>Number(grades[i]))
+ assert(row.every((g,k)=>!k||g>=row[k-1]),'not sorted by difficulty: '+c.id)
+}
+// One or two steps are missing in the middle of the ladder, and at least
+// half of the board has to grow past the gap. No small part comes twice.
+const smallParts=new Set()
+for(const a of levels.slice(1450)){
+ const values=[...new Set(a)].sort((x,y)=>x-y),big=values.find((v,k)=>k&&v>2*values[k-1])
+ assert(big,'no missing step in '+a)
+ const small=a.map(v=>v<big?v:0)
+ assert(2*small.filter(Boolean).length>=a.length)
+ assert(!smallParts.has(small.join()))
+ smallParts.add(small.join())
+ assert(solve(a))
+}
+// The LinkedIn board of 21 Dec (no 8) that inspired them.
+assert(solve([1,1,0,0,1,2,16,1,1,2,4,1,0,0,1,1]))
 // Learn-mode hints name the partner, the direction and the dead ends.
 const start=levels[B0],memo=new Map(),hint=solve(start,memo)
 const text=explainHint(start,hint,memo)
