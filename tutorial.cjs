@@ -8,7 +8,7 @@ function el(id){return nodes[id]??=element()}
 const document={getElementById:el,createElement:element},window={},location={hash:''},setInterval=()=>{}
 const setTimeout=f=>{pending=f;return 1},clearTimeout=()=>{pending=null}
 const localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,String(v))}
-eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+fs.readFileSync('app.js','utf8')+`
+eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8').replace('/*PATH*/[]',fs.readFileSync('path.json','utf8').trim())+'\n'+fs.readFileSync('app.js','utf8')+`
 function flush(){const f=pending;pending=null;assert(f);f()}
 // New players are offered the tutorial once, without forcing it.
 assert(el('modal').open)
@@ -53,13 +53,15 @@ while(!finished)move(...solve(a,memo))
 flush()
 assert.equal(lesson,null)
 assert.equal(feedback,1)
-assert.deepEqual(a,levels[0])
+// New players start at level 1.
+assert.deepEqual(a,levels[path[0]])
+assert.equal(el('label').textContent,'Level 1')
 assert.equal(el('h2').textContent,'Bereit!')
-assert.equal(storage.get('zt:index'),'0')
-assert.equal(read('best0'),0)
+assert.equal(storage.get('zt:index'),String(path[0]))
+assert.equal(read('best'+path[0]),0)
 // The tutorial can be replayed from the rules and left at any time; the game resumes.
 clock=1000
-tap(5);tap(8)
+move(...solve(a,memo))
 const game=a.slice()
 clock=6000
 el('help').onclick()

@@ -8,7 +8,10 @@
 //   node generate.cjs --leaps  only (re)build the leap puzzles of 4 × 4 to 7 × 7
 //                              and their places by difficulty (mix.json); run it
 //                              after any of the rebuilds above
-//   node generate.cjs --gaps   the same for the gap puzzles; run it last
+//   node generate.cjs --gaps   the same for the gap puzzles
+//   node generate.cjs --sums   only (re)build the ×2 and +2 puzzles made for the
+//                              levels; needed again after --leaps or --gaps
+//   node generate.cjs --path   only choose the levels (path.json); run it last
 // Every collection and lab group is ordered from easy to hard.
 // Puzzles are built backwards from a single tile, so every one is solvable.
 // No puzzle is a turned or mirrored copy of another.
@@ -70,7 +73,8 @@ function carve(mask,total,rand,exponent,starts){
  return null
 }
 // Like carve, but some splits leave an operator behind: a number x comes
-// from x/2 and a ×2 tile, or from 2x and a ÷2 tile, in either cell.
+// from x/2 and a ×2 tile, from 2x and a ÷2 tile or from x-2 and a +2 tile,
+// in either cell.
 function carveOps(mask,total,rand,exponent,ops,cap){
  const N=mask.length,adj=neighbors[N],cells=mask.flatMap((m,i)=>m?[i]:[])
  for(let attempt=0;attempt<200;attempt++){
@@ -81,11 +85,11 @@ function carveOps(mask,total,rand,exponent,ops,cap){
   a[cells[Math.floor(rand()*cells.length)]]=total
   for(let s=1;s<cells.length;s++){
    const o=plan[s],options=[]
-   for(let i=0;i<N;i++)if(a[i]>(o===-1?0:1)&&(o!==-1||a[i]*2<=cap))for(const j of adj[i])if(mask[j]&&!a[j])options.push([i,j])
+   for(let i=0;i<N;i++)if(a[i]>0&&(o===-1?a[i]*2<=cap:o===-3?a[i]>2:a[i]%2===0))for(const j of adj[i])if(mask[j]&&!a[j])options.push([i,j])
    if(!options.length)break
    const e=exponent()
    const [i,j]=options[pick(rand,options.map(([i])=>a[i]**e))]
-   const v=o===-2?a[i]/2:o===-1?a[i]*2:a[i]/2
+   const v=o===-3?a[i]-2:o===-1?a[i]*2:a[i]/2
    if(!o)a[i]=a[j]=v
    else if(rand()<.5){a[j]=v;a[i]=o}
    else{a[i]=v;a[j]=o}
@@ -116,6 +120,25 @@ function carveLeap(mask,total,rand,low,high){
   if(cells.every(i=>a[i])&&!a.some(band)&&a.some(v=>v>=high)&&a.some(v=>v&&v<=low))return a
  }
  return null
+}
+// Every number a board can end with. Without halving tiles the first move of
+// a smallest number can always be played first (see solveOps), so following
+// one smallest number finds them all.
+function finals(a,memo=new Map()){
+ const id=a.join()
+ if(memo.has(id))return memo.get(id)
+ const out=new Set(),numbers=a.filter(v=>v>0),min=Math.min(...numbers)
+ if(a.filter(Boolean).length===1){if(numbers.length)out.add(min)}
+ else if(numbers.length&&components(a,Infinity).length===1){
+  let best=null
+  for(let k=0;k<a.length;k++)if(a[k]===min){
+   const own=neighbors[a.length][k].filter(j=>a[j]&&fits(min,a[j])).flatMap(j=>[[k,j],[j,k]])
+   if(!best||own.length<best.length)best=own
+  }
+  for(const m of best)for(const v of finals(merge(a,...m),memo))out.add(v)
+ }
+ memo.set(id,out)
+ return out
 }
 // One big tile holds half of the total; the other half is spread around it
 // with small numbers, so the board has to be built up towards the anchor.
@@ -408,7 +431,7 @@ const inWorker=data=>new Promise((done,fail)=>new Worker(__filename,{workerData:
 // Runs the jobs on all cores; the result does not depend on their number.
 async function spread(jobs){
  const out=[],queue=jobs.map((job,k)=>[job,k])
- await Promise.all(Array.from({length:Math.max(1,require('node:os').availableParallelism()-1)},async()=>{
+ await Promise.all(Array.from({length:Math.max(1,require('node:os').availableParallelism())},async()=>{
   for(let next;(next=queue.shift());)out[next[1]]=await inWorker(next[0])
  }))
  return out
@@ -483,6 +506,80 @@ async function buildMixed(kind){
  console.log('levels',base+levels.length)
 }
 
+// The levels: STEPS puzzles of every size and kind, getting harder step by
+// step. Felt effort is the grade plus a little for every tile, because longer
+// puzzles also take more overview.
+const STEPS=200
+const effort=(a,g)=>g+a.filter(Boolean).length/12
+const goalAt=level=>2.2+17.3*(level-1)/(STEPS-1)
+// Every fourth level from 12 on has operator tiles (LinkedIn, 27 Dec: three
+// ×2 and three +2 on 4 × 4). First a single ×2, then a single +2, then both,
+// more and more of them. Each entry: board size, gaps, ×2 tiles, +2 tiles.
+const sumLevel=k=>12+4*k
+function sumRecipe(k){
+ if(k<4)return [3,0,1,0]
+ if(k<8)return [3,0,0,1]
+ if(k<14)return k%2?[4,0,1,1]:[3,0,1,1]
+ if(k<24)return [[4,1,2,1],[4,0,1,2],[4,2,2,2],[4,0,2,2],[5,1,1,1]][k%5]
+ if(k<36)return [[4,1,2,2],[5,2,2,2],[4,2,3,3],[5,0,1,2]][k%4]
+ return [[5,2,3,3],[5,1,2,2],[4,0,3,3],[5,3,3,3]][k%4]
+}
+// The candidate whose effort is closest to its level; its end is unique, so
+// the goal shown above the board is the only number that can remain.
+function sumPuzzle(k){
+ const rand=random(4100+k),[n,gaps,twice,plus]=sumRecipe(k),goal=goalAt(sumLevel(k))
+ const ops=[...new Array(twice).fill(-2),...new Array(plus).fill(-3)]
+ let best=null
+ for(let tries=0;tries<150&&!(best?.off<.1);tries++){
+  const total=[1,3,5][Math.floor(rand()*3)]*2**(n+Math.floor(rand()*3))
+  const a=withNumbers(carveOps(gaps?holes(n,gaps/(n*n),rand):full(n),total,rand,()=>.1+.9*rand(),ops,0))
+  if(!a||finals(a).size!==1)continue
+  const g=grade(a),off=Math.abs(effort(a,g)-goal)
+  if(!best||off<best.off)best={a,g,off}
+ }
+ return best
+}
+const gradeAll=async levels=>{
+ const jobs=[]
+ for(let at=0;at<levels.length;at+=20)jobs.push({grade:levels.slice(at,at+20)})
+ return (await spread(jobs)).flat()
+}
+async function buildSums(){
+ const lab=collections.find(c=>c.id==='lab'),count=lab.late[0][1],base=lab.ids.at(-1)+1-count,kept=LEVELS.slice(0,base)
+ // The slow big boards go first so that no core idles at the end.
+ const drawn=(await spread(Array.from({length:count},(_,k)=>({sum:count-1-k})))).reverse()
+ const main=(await gradeAll(kept.slice(0,lab.start+100))).sort((x,y)=>x-y),cuts=[1,2,3,4].map(q=>main[Math.floor(q*main.length/5)])
+ if(new Set([...kept,...drawn.map(p=>p.a)].map(key)).size!==base+count)throw Error('repeated puzzle')
+ fs.writeFileSync(__dirname+'/levels.json',JSON.stringify([...kept,...drawn.map(p=>p.a)])+'\n')
+ fs.writeFileSync(__dirname+'/grades.txt',fs.readFileSync(__dirname+'/grades.txt','utf8').trim().slice(0,base)+drawn.map(p=>1+cuts.filter(x=>p.g>=x).length).join('')+'\n')
+ console.log('furthest from its level:',Math.max(...drawn.map(p=>p.off)).toFixed(2))
+ console.log('levels',base+count)
+}
+async function buildPath(){
+ const lab=collections.find(c=>c.id==='lab'),count=lab.late[0][1],sums=lab.ids.slice(-count)
+ const scores=await gradeAll(LEVELS),rand=random(5100),chosen=[]
+ const free=LEVELS.flatMap((a,i)=>hasOps(a)?[]:[{i,n:a.length,e:effort(a,scores[i])}])
+ const last=(n,back)=>chosen.length>=back&&LEVELS[chosen.at(-back)].length===n
+ for(let level=1;level<=STEPS;level++){
+  const k=sums.findIndex((_,k)=>sumLevel(k)===level)
+  if(k>=0){chosen.push(sums[k]);continue}
+  // The nearest puzzle of every board size, then the size that fits best and
+  // was not played just before.
+  const goal=goalAt(level),options=[9,16,25,36,49].flatMap(n=>{
+   const near=free.filter(p=>p.n===n).sort((x,y)=>Math.abs(x.e-goal)-Math.abs(y.e-goal))[0]
+   return near?[{...near,cost:3*Math.abs(near.e-goal)+(last(n,1)?1.5:0)+(last(n,2)?.7:0)+rand()}]:[]
+  })
+  const p=options.reduce((x,y)=>y.cost<x.cost?y:x)
+  free.splice(free.findIndex(x=>x.i===p.i),1)
+  chosen.push(p.i)
+ }
+ fs.writeFileSync(__dirname+'/path.json',JSON.stringify(chosen)+'\n')
+ for(let at=0;at<STEPS;at+=20){
+  const part=chosen.slice(at,at+20)
+  console.log('levels',at+1,'to',at+20,'· effort',part.map(i=>effort(LEVELS[i],scores[i])).reduce((s,x)=>s+x/20,0).toFixed(1),'· sizes',part.map(i=>Math.sqrt(LEVELS[i].length)+(hasOps(LEVELS[i])?'*':'')).join(' '))
+ }
+}
+
 function stats(levels){
  for(const c of collections){
   const parts=c.groups||[[c.id,c.count]]
@@ -496,9 +593,11 @@ function stats(levels){
  }
 }
 
-if(!isMainThread)parentPort.postMessage(workerData.grade?workerData.grade.map(grade):MIXED[workerData.kind].pool(workerData.size,workerData.seed,workerData.count))
+if(!isMainThread)parentPort.postMessage(workerData.grade?workerData.grade.map(grade):workerData.sum!==undefined?sumPuzzle(workerData.sum):MIXED[workerData.kind].pool(workerData.size,workerData.seed,workerData.count))
 else if(process.argv.includes('--leaps'))buildMixed('leaps')
 else if(process.argv.includes('--gaps'))buildMixed('gaps')
+else if(process.argv.includes('--sums'))buildSums()
+else if(process.argv.includes('--path'))buildPath()
 else if(process.argv.includes('--ops')){
  // Keeps every other puzzle and its dots; the operator groups are graded
  // against the cuts of the existing catalogue.

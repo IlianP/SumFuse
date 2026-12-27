@@ -7,7 +7,7 @@ function element(){
 function el(id){return nodes[id]??=element()}
 const document={getElementById:el,createElement:element,elementFromPoint:x=>el('board').children[x]},window={},location={hash:'#5'},setInterval=()=>{}
 const localStorage={getItem:()=>null,setItem(){}}
-eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+fs.readFileSync('app.js','utf8')+`
+eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8').replace('/*PATH*/[]',fs.readFileSync('path.json','utf8').trim())+'\n'+fs.readFileSync('app.js','utf8')+`
 // Fixed 3 × 3 boards the checks rely on, placed at the start of the catalogue
 // (it is regenerated and sorted by difficulty); the 5 × 5 one is the two-finger demo.
 const board_=(cells,at)=>{levels[at]=cells.split(',').map(Number);return at}

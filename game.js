@@ -3,6 +3,9 @@ const levels=LEVELS
 const grades=/*GRADES*/''
 // Places of the leap and gap puzzles within their size (mix.json, inserted by build.py).
 const mix=/*MIX*/[]
+// The levels: catalogue indices from easy to hard, all sizes and kinds mixed
+// (path.json, inserted by build.py).
+const path=/*PATH*/[]
 // Collections in catalogue order. Best times are stored per catalogue index,
 // so new collections are only ever appended.
 const collections=[
@@ -11,7 +14,7 @@ const collections=[
  {id:'5',size:5,count:300,stage:100,leaps:30,gaps:30},
  {id:'6',size:6,count:300,stage:100,leaps:30,gaps:30},
  {id:'7',size:7,count:300,stage:100,leaps:30,gaps:30},
- {id:'lab',count:150,groups:[['shapes',20],['gaps',20],['cascade',20],['traps',20],['anchor',20],['double',20],['halve',10],['ones',20]]}
+ {id:'lab',count:150,groups:[['shapes',20],['gaps',20],['cascade',20],['traps',20],['anchor',20],['double',20],['halve',10],['ones',20]],late:[['sums',48]]}
 ]
 {
  let start=0
@@ -24,6 +27,11 @@ const collections=[
  let k=0
  for(const kind of ['leaps','gaps'])for(const c of collections)
   for(let n=c[kind]||0;n--;k++)c.ids.splice(mix[k]??c.ids.length,0,start+k)
+ // Lab groups added after those follow them in the catalogue.
+ for(const c of collections){
+  for(const [,count] of c.late||[])for(let n=count;n--;k++)c.ids.push(start+k)
+  if(c.groups)c.shelves=[...c.groups,...c.late]
+ }
  // A stage opens the next one after c.stage solved puzzles; it shows c.layer.
  for(const c of collections)if(c.stage)c.layer=c.ids.length*c.stage/c.count
 }
@@ -33,20 +41,23 @@ for(const c of collections)c.ids.forEach((i,p)=>{home[i]=c;place[i]=p})
 // holds four 4s whose outer two pairs can be merged at once.
 const DEMO='8,8,16,8,8,8,8,16,32,16,4,16,64,128,32,2,8,32,16,64,2,4,4,4,4'
 const demo=levels.findIndex(a=>a.join()===DEMO)
+// The levels are the main game; they only borrow puzzles of the collections,
+// so a puzzle has one best time wherever it is played.
+const way={id:'path',ids:path,count:path.length}
 function collectionOf(i){
  return home[i]||collections[0]
 }
 function puzzle(i){return levels[i]}
-// Operator tiles (lab) are stored as negative codes: -2 doubles a number,
-// -1 halves it. A number and an operator merge in either direction; the
+// Operator tiles are stored as negative codes: -2 doubles a number, -1 halves
+// it, -3 adds two. A number and an operator merge in either direction; the
 // result lands on the target cell. Operators never merge with each other.
-const OPS={'-2':{factor:2,label:'×2'},'-1':{factor:.5,label:'÷2'}}
+const OPS={'-3':{apply:v=>v+2,label:'+2'},'-2':{apply:v=>v*2,label:'×2'},'-1':{apply:v=>v/2,label:'÷2'}}
 function label(v){return v<0?OPS[v].label:v}
 function hasOps(a){return a.some(v=>v<0)}
 function fits(x,y){
  if(x>0&&y>0)return x===y
- if(x<0&&y>0)return y*OPS[x].factor>=1
- if(x>0&&y<0)return x*OPS[y].factor>=1
+ if(x<0&&y>0)return Number.isInteger(OPS[x].apply(y))
+ if(x>0&&y<0)return Number.isInteger(OPS[y].apply(x))
  return false
 }
 function pair(a,i,j){
@@ -60,7 +71,7 @@ function legalMoves(a){
 }
 function merge(a,i,j){
  const b=a.slice()
- b[j]=a[i]<0?a[j]*OPS[a[i]].factor:a[j]<0?a[i]*OPS[a[j]].factor:a[j]*2
+ b[j]=a[i]<0?OPS[a[i]].apply(a[j]):a[j]<0?OPS[a[j]].apply(a[i]):a[j]*2
  b[i]=0
  return b
 }

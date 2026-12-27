@@ -22,18 +22,11 @@ nav{margin:23px 0 19px;font-size:15px}
 .row{gap:2px}
 [aria-pressed=true],.primary{background:#153f35;color:white}
 #label{min-width:80px;text-align:center;font-weight:700}
-#size-picker{position:relative}
-#size{position:relative;width:46px;height:42px;padding:0;background:#e6e9df;border-radius:13px}
-#size svg,#size-menu svg,.level-tab svg{position:absolute;inset:5px;width:auto;height:auto;stroke-width:2.2}
+.level-tab svg{position:absolute;inset:5px;width:auto;height:auto;stroke-width:2.2}
 .grid-lines{opacity:.3}
-#size b,#size-menu b,.level-tab b{position:relative;font-size:18px;font-weight:800;letter-spacing:-.5px;text-shadow:0 0 3px var(--halo,#e6e9df),0 0 2px var(--halo,#e6e9df)}
-#size-menu button,.level-tab{--halo:#eef1e8}
-#size[aria-expanded=true],#size-menu [aria-checked=true],.level-tab[aria-selected=true]{--halo:#153f35}
-#size[aria-expanded=true]{background:#153f35;color:white}
-#size-menu{position:absolute;z-index:5;top:calc(100% + 6px);left:0;display:flex;gap:4px;padding:6px;background:#fffef8;border-radius:17px;box-shadow:0 8px 26px #0d2e2840,0 0 0 1px #dbe2d8}
-#size-menu[hidden]{display:none}
-#size-menu button{position:relative;width:46px;height:46px;padding:0;border-radius:12px;background:#eef1e8}
-#size-menu button[aria-checked=true]{background:#153f35;color:white}
+.level-tab b{position:relative;font-size:18px;font-weight:800;letter-spacing:-.5px;text-shadow:0 0 3px var(--halo,#e6e9df),0 0 2px var(--halo,#e6e9df)}
+.level-tab{--halo:#eef1e8}
+.level-tab[aria-selected=true]{--halo:#153f35}
 #label{background:#e6e9df;border-radius:12px;padding:0 10px 0 12px;gap:5px;white-space:nowrap}
 #label:before{content:attr(data-dots);order:1;font-size:9px;letter-spacing:1px;opacity:.8}
 #label[data-dots=""]:before{display:none}
@@ -43,6 +36,7 @@ nav{margin:23px 0 19px;font-size:15px}
 #game[data-review=yes] #nerd{display:none}
 .tile.void{visibility:hidden}
 .tile.op{--color:#efe8ff;color:#5b2ca6;font-size:calc(28cqw / var(--n));outline:2px dashed #8a63d2;outline-offset:-6px}
+.tile.op[data-v="-3"]{--color:#ffeedd;color:#9a4a08;outline-color:#d98a45}
 .tile.op[data-v="-1"]{--color:#e1f1fa;color:#155f80;outline-color:#4593b8}
 [data-v="1024"]{--color:#e9b8ff}[data-v="2048"]{--color:#ffc6a8}
 .tile[data-v="1024"],.tile[data-v="2048"]{font-size:calc(27cqw / var(--n))}
@@ -51,6 +45,11 @@ nav{margin:23px 0 19px;font-size:15px}
 #note[data-explain=yes]:first-line{font-weight:750;font-size:14px}
 #levels{width:min(94vw,420px);max-height:94svh;overflow:auto;padding:18px;line-height:1.35}
 #level-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#level-tabs[hidden]{display:none}
+#levels .dialog-head{gap:8px;position:sticky;z-index:3;top:-18px;margin:-18px -18px 6px;padding:14px 18px 8px;background:#fffef8}
+#levels-title{margin-right:auto}
+#levels h2{white-space:nowrap}
+#level-mode{width:auto;white-space:nowrap;padding:0 14px;border-radius:21px;font-size:14px;background:#e6e9df}
 .level-tab{flex-direction:column;gap:3px;height:auto;padding:6px 0 5px;border-radius:13px;background:#eef1e8;margin:0}
 .level-tab span{position:relative;display:grid;place-items:center;width:34px;height:34px}
 .level-tab small{margin:0;font-size:10.5px;font-variant-numeric:tabular-nums}
@@ -62,7 +61,7 @@ nav{margin:23px 0 19px;font-size:15px}
 #level-list .grade-range{letter-spacing:.5px}
 #level-list p{margin:0 2px 6px;font-size:12px;color:#567168}
 #level-list p.lab-intro{margin:0 2px 4px;font-size:13px;color:#3d5e56}
-.level-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.level-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
 .level-grid button{min-height:0;aspect-ratio:1;padding:0;margin:0;border-radius:8px;font-size:12px;font-weight:700;background:#f1f3ea;color:#567168;font-variant-numeric:tabular-nums}
 .level-grid button[data-state="2"],#level-legend [data-state="2"]:before{background:#b6eb94;color:#143a33}
 .level-grid button[data-state="1"],#level-legend [data-state="1"]:before{background:#ffe17a;color:#143a33}
@@ -116,7 +115,7 @@ nav{margin:14px 0 8px}
  #label{min-width:68px;font-size:14px}
  #next,#prev{padding:0 7px}
 }
-@media(max-width:350px){#next,#prev{padding:0 4px}#round{font-size:11px}#nerd{font-size:11px}}
+@media(max-width:350px){#levels h2{font-size:20px}.level-grid{gap:3px}.level-grid button{font-size:11px}#next,#prev{padding:0 4px}#round{font-size:11px}#nerd{font-size:11px}}
 @media(max-height:700px){nav{margin:5px 0}#meter{margin:6px 0}#note{font-size:13px}main{width:min(94vw,max(280px,100svh - 315px))}}
 
 @media(max-width:395px),(max-height:700px){h1{font-size:24px;gap:6px}h1 svg{width:32px}}
@@ -179,6 +178,10 @@ main{width:min(92vw,460px,max(300px,100svh - 424px))}
 .dialog-head button{width:40px;margin:0;padding:0;border-radius:50%;background:#eef1e8}
 #rule-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
 #rule-cards li{background:#f1f3ea;border-radius:16px;padding:10px 10px 11px;display:flex;flex-direction:column;gap:7px}
+#rule-cards .wide{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#rule-cards .wide>div:last-child{grid-column:1/-1}
+.demo .times{background:#efe8ff;color:#5b2ca6;outline:1.5px dashed #8a63d2;outline-offset:-2px}
+.demo .plus{background:#ffeedd;color:#9a4a08;outline:1.5px dashed #d98a45;outline-offset:-2px}
 .demo{overflow:hidden;display:flex;align-items:center;justify-content:center;gap:3px;min-height:52px;background:#193e37;border-radius:11px;padding:6px;color:#fff3df;font-weight:750;font-size:14px}
 .demo i{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;font-style:normal;font-size:12px;font-weight:800;background:var(--color,#31544b);color:#152f2c}
 .demo .arrow{margin:0 3px}
@@ -197,7 +200,7 @@ main{width:min(92vw,460px,max(300px,100svh - 424px))}
 </style>
 <main id="game">
 <header><h1><svg viewBox="0 0 40 40"><rect width="18" height="18" rx="5" fill="#ff8977"/><rect x="22" width="18" height="18" rx="5" fill="#70dfce"/><rect y="22" width="40" height="18" rx="5" fill="#193e37"/><path stroke="white" d="M15 31h10m-5-5v10"/></svg>SumFuse</h1><div id="header-actions"><button id="settings-open" data-i18n-label="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="#f7f6ef"/><circle cx="16" cy="12" r="2" fill="#f7f6ef"/><circle cx="10" cy="17" r="2" fill="#f7f6ef"/></svg></button><button id="help" data-i18n-label="help" aria-label="Spielregeln"><svg viewBox="0 0 24 24"><path d="M7 8a5 5 0 1 1 8 4c-2 1-3 2-3 4m0 4h.1"/></svg></button></div></header>
-<nav><div id="size-picker"><button id="size" aria-haspopup="menu" aria-expanded="false" aria-controls="size-menu"></button><div id="size-menu" role="menu" hidden></div></div><div class="row"><button id="prev" data-i18n-label="previous" aria-label="Vorheriges Rätsel">❮</button><button id="label" aria-haspopup="dialog"></button><button id="next" data-i18n-label="next" aria-label="Nächstes Rätsel">❯</button></div></nav>
+<nav><button id="prev" data-i18n-label="previous" aria-label="Vorheriges Rätsel">❮</button><button id="label" aria-haspopup="dialog"></button><button id="next" data-i18n-label="next" aria-label="Nächstes Rätsel">❯</button></nav>
 <div class="row" id="modes"><span id="nerd" aria-live="off"></span><span id="round"></span></div>
 <div id="meter"><div id="fill"></div></div>
 <div id="metrics"><section><div><small data-i18n="goal">Ziel</small><strong id="goal"></strong></div><div><small data-i18n="time">Zeit</small><strong id="time"></strong></div><div><small id="bestLabel">Bestzeit</small><strong id="best"></strong></div></section><button id="alarm" aria-live="polite"><span id="cause"></span><span id="repair"></span></button></div>
@@ -229,6 +232,7 @@ main{width:min(92vw,460px,max(300px,100svh - 424px))}
 <li><div class="demo" aria-hidden="true"><i data-v="2">2</i><i data-v="2">2</i><i data-v="4">4</i><span class="arrow">➜</span><i data-v="8">8</i></div><b data-i18n="ruleGoalTitle">Eine Kachel</b><p data-i18n="ruleGoal">Verschmelze das ganze Brett zu einer einzigen Zahl.</p></li>
 <li><div class="demo" aria-hidden="true"><div class="stack"><span><i data-v="0"></i><i data-v="4">4</i><i data-v="4">4</i><b class="ok">✓</b></span><span><i data-v="4">4</i><i data-v="0"></i><i data-v="4">4</i><b class="no">✕</b></span></div></div><b data-i18n="ruleDirectionTitle">Richtung zählt</b><p data-i18n="ruleDirection">Leere Felder bleiben leer. Eine Lücke trennt Zahlen für immer.</p></li>
 <li><div class="demo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 0 1 4 0v6m0-2a2 2 0 0 1 4 0v3m0-1a2 2 0 0 1 4 0v4a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3l-3-5a2 2 0 0 1 3-2l2 2"/></svg><svg viewBox="0 0 24 24"><path d="M4 12h13m-4-4 4 4-4 4M20 5v14"/></svg></div><b data-i18n="ruleControlsTitle">Tippen oder ziehen</b><p data-i18n="ruleControls">Nur ein Partner? Einmal tippen. Sonst Ziel antippen oder hinziehen.</p></li>
+<li class="wide"><div class="demo" aria-hidden="true"><i data-v="3">3</i><i class="plus">+2</i><span class="arrow">➜</span><i data-v="5">5</i></div><div class="demo" aria-hidden="true"><i class="times">×2</i><i data-v="5">5</i><span class="arrow">➜</span><i data-v="10">10</i></div><div><b data-i18n="ruleOpsTitle">Rechensteine</b><p data-i18n="ruleOps">×2 verdoppelt eine Zahl, +2 zählt zwei dazu – in beide Richtungen. Jeder Stein wirkt nur einmal.</p></div></li>
 </ul>
 <ul id="rule-tools">
 <li data-i18n="toolUndo">↶ Zurück: Zug zurücknehmen</li>
@@ -240,7 +244,7 @@ main{width:min(92vw,460px,max(300px,100svh - 424px))}
 <div id="rules-actions"><button id="tutorial-start" data-i18n="tutorialStart">▶ Tutorial</button><button id="rules-done" class="primary" data-i18n="letsGo">Los geht’s</button></div>
 </dialog>
 <dialog id="levels" aria-labelledby="levels-title">
-<div class="dialog-head"><h2 id="levels-title" data-i18n="puzzles">Rätsel</h2><button id="levels-close" data-i18n-label="close" aria-label="Fertig">✕</button></div>
+<div class="dialog-head"><h2 id="levels-title" data-i18n="levels">Level</h2><button id="level-mode"></button><button id="levels-close" data-i18n-label="close" aria-label="Fertig">✕</button></div>
 <div id="level-tabs" role="tablist"></div>
 <p id="level-summary"></p>
 <div id="level-list"></div>

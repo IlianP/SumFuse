@@ -3,6 +3,9 @@ const board=$('board'),modal=$('modal'),note=$('note')
 const read=k=>{try{return Number(localStorage.getItem('zt:'+k))||0}catch{return 0}}
 const save=(k,v)=>{try{localStorage.setItem('zt:'+k,v)}catch{}}
 let index,a,historyList,selected,start,elapsed,assisted,finished,record
+// What the arrows and the next puzzle follow: the levels, or a collection
+// opened under free play.
+let track=way
 const pulses={move:14,invalid:[26,45,26],blocked:85,win:[20,40,20,40,55]}
 const motor=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0&&typeof navigator.vibrate==='function'
 let vibration=motor&&!read('muteVibration')
@@ -29,6 +32,20 @@ function pulse(kind){
 }
 function fmt(ms){
  return [Math.floor(ms/60000),Math.floor(ms/1000)%60].map(x=>String(x).padStart(2,'0')).join(':')+tr(',','.')+Math.floor(ms%1000/100)
+}
+// Numbers next to +2 tiles need not be powers of two: they get a colour
+// between those of the two powers around them.
+if(document.head){
+ const tones=['c3b4ff','92cbff','70dfce','b6eb94','ffe17a','ffb36b','ff8977','ffa8cb','f5e4bd','ffdc6f'],rules=[]
+ for(const v of Array.from({length:511},(_,k)=>k+1)){
+  const k=Math.floor(Math.log2(v)),share=v/2**k-1
+  if(!share||!tones[k+1])continue
+  const mixed=[0,2,4].map(p=>{const x=parseInt(tones[k].slice(p,p+2),16),y=parseInt(tones[k+1].slice(p,p+2),16);return Math.round(x+share*(y-x))})
+  rules.push('[data-v="'+v+'"]{--color:rgb('+mixed+')}')
+ }
+ const sheet=document.createElement('style')
+ sheet.textContent=rules.join('')
+ document.head.append(sheet)
 }
 function tick(){
  if(start!==null)elapsed=performance.now()-start
@@ -86,8 +103,8 @@ function stages(c){
  while(t<c.count/c.stage&&c.ids.slice((t-1)*c.layer,t*c.layer).filter(solvedState).length>=c.stage)t++
  return t
 }
-function visible(c){return c.stage?stages(c)*c.layer:c.count}
-function position(i){return place[i]??0}
+function visible(c){return c.stage?stages(c)*c.layer:c.ids.length}
+function position(i,c=track){return c===way?way.ids.indexOf(i):collectionOf(i)===c?place[i]:-1}
 function atPosition(c,p){return c.ids[p]}
 let nerd=!!read('nerd')
 function setNerd(value){
@@ -157,17 +174,24 @@ $('practice').onclick=()=>{
  }else beginReview(drills[0])
 }
 function offset(i,d){
- const c=collectionOf(i),total=visible(c)
- return atPosition(c,((position(i)+d)%total+total)%total)
+ const total=visible(track)
+ return atPosition(track,((position(i)+d)%total+total)%total)
 }
-function levelName(i){
- const c=collectionOf(i)
- let k=position(i)
- for(const [group,count] of c.groups||[]){
+// After a solved level comes the next open one: some may already be solved
+// from free play. Free play goes on one by one.
+function following(i){
+ if(track===way)for(let p=position(i)+1;p<way.count;p++)if(!solvedState(way.ids[p]))return way.ids[p]
+ return offset(i,1)
+}
+function levelName(i,c=track){
+ let k=position(i,c)
+ if(c===way&&k>=0)return ui('level')+' '+(k+1)
+ if(k<0){c=collectionOf(i);k=place[i]}
+ for(const [group,count] of c.shelves||[]){
   if(k<count)return ui(group)+' '+(k+1)
   k-=count
  }
- return tr('Rätsel ','Puzzle ')+(k+1)
+ return sizeName(c)+' · '+(k+1)
 }
 // Difficulty dots 1–5 (grades.txt); 0 where the catalogue has none.
 function gradeOf(i){return Number(grades[i])||0}
@@ -182,14 +206,16 @@ function gridIcon(c){
  }
  return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="7"/><path class="grid-lines" d="'+lines+'"/></svg><b>'+c.size+'</b>'
 }
-function load(i,won=null){
+function load(i,won=null,c=track){
  clearTimeout(lessonTimer)
  stopCheer()
  result=won
  index=first=i
+ track=c
  if(!review&&lesson===null){
   save('index',i)
-  save('last'+collectionOf(i).id,i+1)
+  save('track',collections.indexOf(track)+1)
+  save('last'+track.id,i+1)
  }
  start=null
  elapsed=0
@@ -216,14 +242,13 @@ function renderBoard(){
  $('bestLabel').textContent=review?tr('Offen','Remaining'):tr('Bestzeit','Best time')
  $('best').textContent=review?drills.length:record?fmt(record):'–'
  $('goal').textContent=target(a,memo)
- const c=collectionOf(i)
  const grade=lesson===null?gradeOf(i):0
  $('label').textContent=levelName(i)
  $('label').dataset.dots=grade?dots(grade):''
  $('label').setAttribute('aria-label',levelName(i)+(grade?tr(' · Schwierigkeit '+grade+' von 5',' · difficulty '+grade+' of 5'):'')+tr(' · alle Rätsel anzeigen',' · show all puzzles'))
- $('size').innerHTML=gridIcon(c)
- $('size').setAttribute('aria-label',ui('boardSize')+': '+sizeName(c))
- $('size').title=ui('boardSize')
+ // The levels have a beginning and an end; collections go round in a circle.
+ $('prev').disabled=track===way&&position(i)===0
+ $('next').disabled=track===way&&position(i)===way.count-1
  board.style.setProperty('--n',Math.sqrt(a.length))
  tick()
  draw()
@@ -378,8 +403,7 @@ function draw(last=[]){
  $('round').textContent=tr(steps+' / '+required+' Züge',steps+' / '+required+' moves')
  if(lesson!==null)$('round').textContent=tr('Schritt ','Step ')+(lesson+1)+' / '+lessons.length
  if(review){
-  const c=collectionOf(index)
-  $('round').textContent=(c.groups?'':sizeName(c)+' · ')+levelName(index)
+  $('round').textContent=levelName(index,way)
  }
  board.replaceChildren()
  // Cells that are empty in the original puzzle are not part of the board.
@@ -446,7 +470,12 @@ function draw(last=[]){
   note.textContent=result.text()
   return
  }
- note.textContent=assisted?tr('Übungsrunde · ohne Bestzeit','Practice run · no best time'):historyList.length?tr('Noch '+(a.filter(Boolean).length-1)+' Züge bis zum Ziel.','Moves remaining: '+(a.filter(Boolean).length-1)+'.'):hasOps(a)?tr('Rechenstein: Zahl und ×2 verschmelzen in beide Richtungen, das Ergebnis landet im Ziel.','Operator: a number and ×2 merge either way, the result lands on the target.'):index===demo?tr('Zwei Finger · Tippe unten die äußeren der vier 4er gleichzeitig an.','Two fingers · tap the outer two of the four 4s at the bottom together.'):quick?tr('Ein Ziel? Einmal tippen. Bei mehreren das Ziel wählen.','One destination? Tap once. If several are possible, choose one.'):tr('Ziehe gleiche Nachbarn aufeinander oder tippe sie an.','Drag matching neighbors together or tap them.')
+ note.textContent=assisted?tr('Übungsrunde · ohne Bestzeit','Practice run · no best time'):historyList.length?tr('Noch '+(a.filter(Boolean).length-1)+' Züge bis zum Ziel.','Moves remaining: '+(a.filter(Boolean).length-1)+'.'):hasOps(a)?operatorNote():index===demo?tr('Zwei Finger · Tippe unten die äußeren der vier 4er gleichzeitig an.','Two fingers · tap the outer two of the four 4s at the bottom together.'):quick?tr('Ein Ziel? Einmal tippen. Bei mehreren das Ziel wählen.','One destination? Tap once. If several are possible, choose one.'):tr('Ziehe gleiche Nachbarn aufeinander oder tippe sie an.','Drag matching neighbors together or tap them.')
+}
+function operatorNote(){
+ const kinds=[-2,-1,-3].filter(v=>a.includes(v)).map(label)
+ return kinds.length>1?tr('Rechensteine '+kinds.join(' und ')+': mit einer Zahl verschmelzen, das Ergebnis landet im Zielfeld.','Operators '+kinds.join(' and ')+': merge with a number, the result lands on the destination.'):
+  tr('Rechenstein '+kinds+': mit einer Zahl verschmelzen, das Ergebnis landet im Zielfeld.','Operator '+kinds+': merge with a number, the result lands on the destination.')
 }
 function select(i,target){
  selected=i
@@ -504,18 +533,19 @@ function commit(next,moves){
   }
   tick()
   start=null
-  const c=collectionOf(first),layers=stages(c)
+  const c=track,layers=stages(c),unfinished=firstOpen(way)>=0
   markSolved(first,assisted?1:2)
   const better=!assisted&&(!record||elapsed<record)
   if(better){record=elapsed;save(recordKey,elapsed);$('best').textContent=fmt(elapsed)}
   const range=stages(c)>layers?layers*c.layer+1+'–'+(layers+1)*c.layer:'',moves=historyList.length,time=elapsed,hinted=assisted,old=record
   const pace=nerd&&moves>1?seconds(time/(moves-1)):''
+  const complete=unfinished&&firstOpen(way)<0
   // A function, so the line follows a language switch.
   result={from:first,text:()=>(hinted?tr('Gelöst mit Tipp: ','Solved with a hint: '):better?tr('Neue Bestzeit: ','New best time: '):tr('Geschafft: ','Solved: '))+fmt(time)+'\n'+
-   (range?tr('🎉 Neu: Rätsel '+range,'🎉 New: puzzles '+range):
+   (complete?tr('🎉 Alle '+way.count+' Level gelöst!','🎉 All '+way.count+' levels solved!'):range?tr('🎉 Neu: Rätsel '+range,'🎉 New: puzzles '+range):
    (hinted||better?'':tr('Bestzeit ','Best ')+fmt(old)+' · ')+(pace?tr(pace+' s/Zug',pace+' s/move'):tr(moves+' Züge',moves+' moves')))}
   draw(destinations)
-  const won=result,cells=historyList[0],next=offset(first,1)
+  const won=result,cells=historyList[0],next=following(first)
   celebrate(j,cells,()=>load(next,won))
   return
  }
@@ -649,60 +679,36 @@ note.onclick=()=>{if(note.dataset.explain==='yes')draw()}
 $('reset').onclick=()=>load(first)
 $('prev').onclick=()=>step(-1)
 $('next').onclick=()=>step(1)
-// Switching collections returns to the puzzle last played there, or else
-// to the first one not solved yet.
+// Opening the levels or a collection returns to the puzzle last played there,
+// or else to the first one not solved yet.
 function firstOpen(c){
  for(let p=0;p<visible(c);p++)if(!solvedState(atPosition(c,p)))return atPosition(c,p)
  return -1
 }
 function openCollection(c){
- if(collectionOf(first)===c)return
- const last=read('last'+c.id)-1
- load(last>=0&&collectionOf(last)===c&&position(last)<visible(c)?last:firstOpen(c)<0?c.ids[0]:firstOpen(c))
+ const last=read('last'+c.id)-1,at=position(last,c)
+ load(at>=0&&at<visible(c)?last:firstOpen(c)<0?c.ids[0]:firstOpen(c),null,c)
 }
-const sizeMenu=$('size-menu')
-function closeSizes(){
- sizeMenu.hidden=true
- $('size').setAttribute('aria-expanded',false)
-}
-closeSizes()
-$('size').onclick=()=>{
- if(!sizeMenu.hidden)return closeSizes()
- cancelPointers()
- const current=collectionOf(first)
- sizeMenu.replaceChildren()
- for(const c of collections){
-  const b=document.createElement('button')
-  b.setAttribute('role','menuitemradio')
-  b.setAttribute('aria-checked',c===current)
-  b.setAttribute('aria-label',sizeName(c))
-  b.title=sizeName(c)
-  b.innerHTML=gridIcon(c)
-  b.onclick=()=>{closeSizes();openCollection(c)}
-  sizeMenu.append(b)
- }
- sizeMenu.hidden=false
- $('size').setAttribute('aria-expanded',true)
-}
-if(typeof document.addEventListener==='function'){
- document.addEventListener('pointerdown',e=>{if(!sizeMenu.hidden&&!e.target.closest('#size-picker'))closeSizes()})
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sizeMenu.hidden){closeSizes();$('size').focus()}})
-}
-// Overview of every puzzle in a collection, coloured by progress.
+// Overview of the levels, or of a collection under free play, coloured by progress.
 const overview=$('levels')
 let shown
 function cell(i,number){
  const b=document.createElement('button'),state=solvedState(i),best=read('best'+i)
  b.textContent=number
  b.dataset.state=state
- if(i===first)b.setAttribute('aria-current',true)
- b.setAttribute('aria-label',levelName(i)+' · '+ui(['legendOpen','legendHint','legendSolved'][state])+(best?' · '+fmt(best):''))
+ if(i===first&&shown===track)b.setAttribute('aria-current',true)
+ b.setAttribute('aria-label',levelName(i,shown)+' · '+ui(['legendOpen','legendHint','legendSolved'][state])+(best?' · '+fmt(best):''))
  b.title=b.getAttribute('aria-label')
- b.onclick=()=>{overview.close();if(i!==first)load(i)}
+ b.onclick=()=>{overview.close();choose(i)}
  return b
 }
+function choose(i){if(i!==first||shown!==track)load(i,null,shown)}
 function renderLevels(){
- const tabs=$('level-tabs'),list=$('level-list')
+ const tabs=$('level-tabs'),list=$('level-list'),free=shown!==way
+ $('levels-title').textContent=ui(free?'freePlay':'levels')
+ $('level-mode').textContent=free?'‹ '+ui('levels'):ui('freePlay')
+ $('level-mode').onclick=()=>{shown=free?way:track===way?collections[0]:track;renderLevels();overview.scrollTop=0}
+ tabs.hidden=!free
  tabs.replaceChildren()
  for(const c of collections){
   const b=document.createElement('button'),done=countSolved(c),total=visible(c)
@@ -724,14 +730,15 @@ function renderLevels(){
  }
  $('level-summary').textContent=tr(done+' von '+total+' gelöst',done+' of '+total+' solved')+(hinted?tr(' · '+hinted+' mit Tipp',' · '+hinted+' with hint'):'')+(timed?tr(' · Ø Bestzeit ',' · avg. best ')+fmt(sum/timed):'')
  list.replaceChildren()
- if(shown.groups){
+ if(free){
   const intro=document.createElement('p')
   intro.className='lab-intro'
-  intro.textContent=ui('labIntro')
+  intro.textContent=ui(shown.groups?'labIntro':'freeIntro')
   list.append(intro)
  }
- // Lab groups, or one section per unlocked stage of a size.
- const sections=shown.groups?shown.groups.map(([group,count])=>[ui(group),ui(group+'Note'),count]):
+ // Fifty levels each, lab groups, or one section per unlocked stage of a size.
+ const sections=!free?Array.from({length:way.count/50},(_,t)=>[ui('level')+' '+(t*50+1)+'–'+(t+1)*50,null,50]):
+  shown.shelves?shown.shelves.map(([group,count])=>[ui(group),ui(group+'Note'),count]):
   Array.from({length:layers},(_,t)=>[layers>1?tr('Rätsel ','Puzzles ')+(t*shown.layer+1)+'–'+(t+1)*shown.layer:null,t?tr('Schwerer als die Stufe davor.','Harder than the stage before.'):null,shown.layer])
  let p=0
  for(const [title,note,count] of sections){
@@ -765,8 +772,8 @@ function renderLevels(){
  }
  const next=firstOpen(shown),button=$('level-next')
  button.hidden=next<0
- button.textContent=tr('Nächstes offenes: ','Next open: ')+(next<0?'':levelName(next))
- button.onclick=()=>{overview.close();if(next!==first)load(next)}
+ button.textContent=tr('Nächstes offenes: ','Next open: ')+(next<0?'':levelName(next,shown))
+ button.onclick=()=>{overview.close();choose(next)}
 }
 function countSolved(c){
  let done=0
@@ -775,10 +782,10 @@ function countSolved(c){
 }
 $('label').onclick=()=>{
  cancelPointers()
- closeSizes()
- shown=collectionOf(first)
+ shown=track
  renderLevels()
  overview.showModal()
+ overview.querySelector('[aria-current]')?.scrollIntoView?.({block:'center'})
 }
 $('levels-close').onclick=()=>overview.close()
 // Saved game: every zt: key of this browser. Importing merges, keeping the
@@ -905,7 +912,8 @@ function openGame(){
  endLesson()
  if(review)resumeGame()
  const hash=location.hash
- load(hash==='#5'&&demo>=0?demo:puzzle(read('index'))?read('index'):0)
+ if(hash==='#5'&&demo>=0)load(demo,null,collectionOf(demo))
+ else openCollection(collections[read('track')-1]||way)
  if(hash==='#5'||hash==='#sprint')try{history.replaceState(null,'',location.pathname+location.search)}catch{}
 }
 function refreshLanguage(){

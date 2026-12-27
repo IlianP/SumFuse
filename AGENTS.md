@@ -11,7 +11,9 @@ Ergänzt README.de.md (Aufbau, Befehle). Hier steht nur, was man beim Arbeiten s
 - `SumFuse.html` und `worker.mjs` sind erzeugt (`python3 build.py`) und müssen mit committet werden; das CI prüft das.
 - Der Rätselkatalog ist append-only: Bestzeiten hängen am Index. Nach jedem Erzeugen prüfen, dass die alten Einträge von `levels.json` und `grades.txt` unverändert sind.
 - Katalogindex ≠ angezeigte Reihenfolge: Die Sprung-Rätsel (Index 1450–1569) und Lücken-Rätsel (1570–1689) stehen hinter dem Labor, werden aber über `mix.json` nach Schwierigkeit unter die normalen Level gemischt. Reihenfolge immer über `c.ids` (game.js) lesen, nie über `c.start + n`.
-- Neue Rätseltechniken bevorzugt so einstreuen (Muster: `MIXED` in generate.cjs, `node generate.cjs --gaps`, ca. 5 Minuten auf 4 Kernen); jede weitere Art vergrößert die Stufen (`c.layer`) und verschiebt die angezeigten Nummern; das Labor ist für neue Regeln. Hinter dem Labor ist der Index belegt: Eine neue Labor-Gruppe braucht einen eigenen Startindex ab 1690, nicht bloß einen Eintrag am Ende von `groups`.
+- Hauptspiel sind die 200 Level (`path.json`, `way` in game.js): Sie leihen sich nur Katalogindizes, Bestzeiten bleiben am Index. `node generate.cjs --path` (ca. 1,5 Minuten) wählt sie neu; das ändert nur Levelnummern. `track` in app.js ist das gerade gespielte Set (Level oder Sammlung), `collectionOf(i)` die Heimat eines Rätsels.
+- Index 1690–1737 sind die ×2/+2-Rätsel (`--sums`), im Labor als `late` geführt. Ein erneutes `--sums` entwertet ihre Bestzeiten, sobald Rezept oder Schwierigkeitskurve anders sind. `--leaps` und `--gaps` schneiden alles hinter ihrem Bereich ab; danach also `--sums` und `--path`.
+- Neue Rätselarten: ab Index 1738 anhängen (Labor-Gruppe in `late`, nicht am Ende von `groups`) und in `buildPath` (generate.cjs) in die Level aufnehmen. In die Größen des freien Spiels einstreuen (Muster `MIXED`) nur bei Bedarf: Das vergrößert die Stufen (`c.layer`) und verschiebt die angezeigten Nummern.
 
 ## Tests
 - `test.cjs` und `feedback.cjs` nutzen alle Kerne. `feedback.cjs` braucht auf 4 Kernen gut 6 Minuten, also im Hintergrund laufen lassen.

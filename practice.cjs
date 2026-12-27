@@ -6,7 +6,7 @@ function el(id){return nodes[id]??=element()}
 const document={getElementById:el,createElement:element},window={},location={hash:''},setInterval=()=>{}
 const localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
 const LEVELS=require('./levels.json')
-eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8')+'\n'+fs.readFileSync('app.js','utf8')+`
+eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8').replace('/*PATH*/[]',fs.readFileSync('path.json','utf8').trim())+'\n'+fs.readFileSync('app.js','utf8')+`
 // Fixed 3 × 3 boards the checks rely on, placed at the start of the catalogue
 // (it is regenerated and sorted by difficulty); the 5 × 5 one is the two-finger demo.
 const board_=(cells,at)=>{levels[at]=cells.split(',').map(Number);return at}
@@ -90,7 +90,7 @@ assert.equal(read('manual'),0)
 // After the last open puzzle of a size comes its first one again.
 for(const c of collections.slice(0,3)){
  const base=c.ids[0],end=c.ids[visible(c)-1]
- load(end)
+ load(end,null,c)
  $('hint').onclick()
  finishBoard()
  assert(finished&&assisted)
