@@ -905,9 +905,10 @@ function offset(i,d){
  return atPosition(track,((position(i)+d)%total+total)%total)
 }
 // After a solved level comes the next open one: some may already be solved
-// from free play. Free play goes on one by one.
+// from free play. After the end the search goes on from level 1. Free play
+// goes on one by one.
 function following(i){
- if(track===way)for(let p=position(i)+1;p<way.count;p++)if(!solvedState(way.ids[p]))return way.ids[p]
+ if(track===way)for(let d=1;d<way.count;d++)if(!solvedState(offset(i,d)))return offset(i,d)
  return offset(i,1)
 }
 function levelName(i,c=track){

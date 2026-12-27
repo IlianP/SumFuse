@@ -49,6 +49,11 @@ assert.equal(el('label').textContent,'Level 60')
 assert.match(note.textContent,/^Rechensteine ×2 und \\+2: /)
 load(path[199])
 assert(el('next').disabled&&!el('prev').disabled)
+// With only an earlier level open, that one comes next.
+for(const i of path)if(i!==path[3]&&i!==path[199])storage.set('zt:best'+i,'9000')
+play();skipCheer()
+assert.equal(index,path[3])
+storage.delete('zt:best'+path[199]);load(path[199])
 // The last open level says so and leads back to the start.
 for(const i of path)if(i!==path[199])storage.set('zt:best'+i,'9000')
 play()
