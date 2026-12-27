@@ -3,18 +3,18 @@ const assert=require('node:assert/strict')
 const LEVELS=require('./levels.json')
 const fs=require('fs'),os=require('node:os')
 const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads')
-eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8').replace("/*GRADES*/''",JSON.stringify(fs.readFileSync('grades.txt','utf8').trim())).replace('/*MIX*/[]',fs.readFileSync('mix.json','utf8').trim())+`
+eval(fs.readFileSync('i18n.js','utf8')+'\n'+fs.readFileSync('game.js','utf8').replace("/*GRADES*/''",JSON.stringify(fs.readFileSync('grades.txt','utf8').trim())).replace('/*MIX*/[]',fs.readFileSync('mix.json','utf8').trim()).replace('/*PATH*/[]',fs.readFileSync('path.json','utf8').trim())+`
 // Fixed 3 × 3 boards the checks rely on, placed at the start of the catalogue
 // (it is regenerated and sorted by difficulty); the 5 × 5 one is the two-finger demo.
 const board_=(cells,at)=>{levels[at]=cells.split(',').map(Number);return at}
 const B0=board_('64,2,2,32,4,2,16,4,2',0),B19=board_('8,16,64,4,8,8,4,8,8',1),B200=demo
 // The slow checks, one board each. The boards are shared out over all cores;
 // every one is checked exactly once.
-const lab=collections.at(-1),shared=[]
+const lab=collections.at(-1),shared=[],sumsStart=1690
 // Every puzzle is solvable and keeps its total on the way.
-levels.forEach(a=>shared.push(()=>{
+levels.forEach((a,i)=>shared.push(()=>{
  const ops=hasOps(a),goal=target(a)
- assert(Number.isInteger(Math.log2(goal)))
+ assert(i>=sumsStart||Number.isInteger(Math.log2(goal)))
  const memo=new Map()
  while(a.filter(Boolean).length>1){
   const [i,j]=solve(a,memo)
@@ -43,6 +43,26 @@ for(const a of levels.slice(lab.start,lab.start+lab.count).filter(a=>hasOps(a)&&
   b=merge(b,...moves[s%moves.length])
  }
  assert(!/undefined|NaN/.test(explainHint(a,solve(a),new Map())))
+})
+// ×2 and +2 puzzles: only one number can remain, whatever is played, so the
+// goal is never wrong. Big boards are first played down to twelve tiles; the
+// pruned solver agrees with trying every move there as well.
+for(const a of levels.slice(sumsStart))shared.push(()=>{
+ let b=a
+ const memo=new Map(),goal=target(a,memo)
+ while(b.filter(Boolean).length>12)b=merge(b,...solve(b,memo))
+ for(const m of legalMoves(b))assert.equal(!!solve(merge(b,...m),memo),brute(merge(b,...m)))
+ const seen=new Set([b.join()]),queue=[b]
+ for(const x of queue){
+  if(x.filter(Boolean).length===1)assert(x.includes(goal)||x.some(v=>v<0))
+  for(const m of legalMoves(x)){
+   const y=merge(x,...m),k=y.join()
+   if(!seen.has(k)){seen.add(k);queue.push(y)}
+  }
+ }
+ const [u,v]=solve(a,memo),wrong=legalMoves(a).find(m=>!solve(merge(a,...m),memo))
+ assert(!/undefined|NaN/.test(explainHint(a,[u,v],memo)))
+ if(wrong){const d=diagnose(a,merge(a,...wrong),memo);assert(d.title&&!/undefined|NaN/.test(d.text))}
 })
 // The ones group holds only small numbers, and the pruned solver agrees
 // with trying every move on its 4 × 4 boards.
@@ -96,6 +116,18 @@ assert(!pair([1,-1,0,0],0,1))
 const video=[1,-2,1,0,4,1,16,-2,4]
 assert(solve(video))
 assert.equal(target(video),32)
+// +2 adds two either way round; with it numbers need not be powers of two.
+assert.deepEqual(merge([1,-3,0,0],0,1),[0,3,0,0])
+assert.deepEqual(merge([5,-3,0,0],1,0),[7,0,0,0])
+assert(!pair([-2,-3,0,0],0,1))
+assert(!pair([5,-1,0,0],0,1))
+// The LinkedIn board of 27 Dec: three ×2 and three +2, it can only end in 48.
+const sums=[5,6,-2,0,5,-2,3,-2,-3,3,-3,1,0,-3,1,1]
+assert(solve(sums))
+assert.equal(target(sums),48)
+// The LinkedIn board of 26 Dec, 5 × 4: ones to fours scattered beside a wall
+// of big numbers.
+assert.equal(target([1,1,4,8,0,1,2,2,16,0,1,1,2,32,0,2,1,8,16,0,2,4,8,16,0]),128)
 // Ones (LinkedIn, 19 Dec): 2 1 1 · / 1 1 1 1 / 2 1 1 1 / · 1 1 1 ends in 16.
 const linkedIn=[2,1,1,0,1,1,1,1,2,1,1,1,0,1,1,1]
 assert(solve(linkedIn))
@@ -117,8 +149,8 @@ for(const c of collections.filter(c=>c.leaps)){
  assert(row.every((g,k)=>!k||g>=row[k-1]),'not sorted by difficulty: '+c.id)
 }
 // Gap puzzles: fixed gaps but no empty row or column, many ones, a small total.
-assert.equal(levels.length,1690)
-for(const a of levels.slice(1570)){
+assert.equal(levels.length,1738)
+for(const a of levels.slice(1570,sumsStart)){
  const n=Math.sqrt(a.length),tiles=a.filter(Boolean),gaps=a.length-tiles.length
  assert(gaps>=1&&gaps<=n-2)
  for(let r=0;r<n;r++)assert(a.slice(r*n,r*n+n).some(Boolean)&&a.some((v,i)=>v&&i%n===r))
@@ -128,6 +160,19 @@ for(const a of levels.slice(1570)){
 }
 // The LinkedIn board of 22 Dec (one gap, eight ones) that inspired them.
 assert(solve([1,1,1,2,1,0,2,2,1,4,8,4,1,1,1,2]))
+// The levels: every puzzle once, harder from one forty to the next, no board
+// size more than three times in a row, ×2 first, then +2, then both.
+assert.equal(path.length,200)
+assert.equal(new Set(path).size,200)
+assert(path.every(i=>levels[i]&&!levels[i].includes(-1)))
+const dotsOf=t=>path.slice(t*40,(t+1)*40).reduce((s,i)=>s+Number(grades[i]),0)
+for(let t=1;t<5;t++)assert(dotsOf(t)>=dotsOf(t-1)&&(t>2||dotsOf(t)>dotsOf(t-1)))
+assert(path.every((i,k)=>k<3||[1,2,3].some(d=>levels[path[k-d]].length!==levels[i].length)))
+const first=code=>path.findIndex(i=>levels[i].includes(code))
+assert.equal(first(-2),11)
+assert.equal(first(-3),27)
+assert.equal(path.filter(i=>hasOps(levels[i])).length,48)
+assert.deepEqual(path.filter(i=>hasOps(levels[i])),lab.ids.slice(-48))
 // One or two steps are missing in the middle of the ladder, and at least
 // half of the board has to grow past the gap. No small part comes twice.
 const smallParts=new Set()
