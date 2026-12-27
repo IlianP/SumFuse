@@ -53,7 +53,7 @@ assert(el('next').disabled&&!el('prev').disabled)
 for(const i of path)if(i!==path[3]&&i!==path[199])storage.set('zt:best'+i,'9000')
 play();skipCheer()
 assert.equal(index,path[3])
-storage.delete('zt:best'+path[199]);load(path[199])
+storage.delete('zt:best'+path[199]);storage.delete('zt:solved');progress='';load(path[199])
 // The last open level says so and leads back to the start.
 for(const i of path)if(i!==path[199])storage.set('zt:best'+i,'9000')
 play()
